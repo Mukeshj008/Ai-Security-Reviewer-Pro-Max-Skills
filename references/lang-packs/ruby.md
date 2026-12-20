@@ -37,6 +37,8 @@
 
 ## Path / file
 
+> Every hit here → run `../file-upload-path-traversal-audit.md` (ActiveStorage/CarrierWave/Shrine uploads too). Export/PDF (wicked_pdf/grover)/mailer sinks → `../output-generation-injection-audit.md`.
+
 `File.read(params[:f])`, `send_file(params[:path])`, `File.join(base, user)` (no normalization), `Rails.root.join(user)` (absolute `user` replaces root). Fix: `File.expand_path` + `start_with?(base + '/')`, `File.basename`. ActiveStorage/CarrierWave: content type from client, `extension_allowlist` missing.
 
 ## Deserialization
@@ -126,7 +128,7 @@ rg -n "source\s+['\"]http:|git:\s|github:\s" --glob "Gemfile"
 | L29 | balance updates without `with_lock`/`lock!`, `find_or_create_by` races without unique index, Sidekiq job double-run | `with_lock`, unique indexes, `update_counters`, idempotent jobs | |
 | L30 | Float money, negative quantities, `to_i` silently returning 0 on bad input | `BigDecimal`, `Integer(x)` (raises), validations | |
 | L31 | N/A for Ruby code; C extensions (`ext/*.c`) → `c-cpp.md`; `Fiddle`/FFI with user data | — | |
-| L32 | `source 'http://…'`, `git:`/`github:` gems on branches, `Gemfile.lock` missing, gems with native extensions compiling at install | HTTPS source, lockfile, pinned refs | SCA opt-in |
+| L32 | `source 'http://…'`, `git:`/`github:` gems on branches, `Gemfile.lock` missing, gems with native extensions compiling at install | HTTPS source, lockfile, pinned refs | dependency CVEs out of scope (v4.65) |
 | L33 | graphql-ruby without `max_depth`/`max_complexity`, field-level authorization missing; ActionCable channels without `reject` on unauthenticated `connect` | schema limits, `authorized?`, `identified_by` + reject | |
 | L34 | `params[:type].constantize`, `Object.const_get(user)`, `send(user)` | allow-list hash | |
 | L35 | `respond_to?`-based dispatch, `method_missing` exposing internals, `==` vs `secure_compare` for tokens, symbol creation from input (DoS on Ruby <2.2) | `ActiveSupport::SecurityUtils.secure_compare` | |

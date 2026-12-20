@@ -74,6 +74,12 @@ TLS: `rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `https.Agent
 | `res.sendFile(user)`, `res.download(user)` without `root` option | `res.sendFile(name, { root: base })` + basename | `express.static` is safe for traversal |
 | multer `storage` using `file.originalname` | generated names; check MIME by content | |
 | `adm-zip` / `unzipper` / `tar` extract without entry path check (Zip Slip) | validate each entry's resolved path | `tar` ≥ 6 strips `..` by default — check version + options |
+| `startsWith(base)` without `path.sep`; check on unnormalized string; `replace('../','')` single pass | resolve first, compare with `base + path.sep` | see `../file-upload-path-traversal-audit.md` §1.3 |
+| Upload saved under `public/`/`express.static` dir; extension from `split('.')[1]`; `mimetype` trusted; SVG/HTML served inline on app origin; no multer `limits` | generated name + lowercase last-extension allow-list + magic bytes + `attachment` / separate domain | run the full U1–U12 checklist in `../file-upload-path-traversal-audit.md` for every upload handler |
+
+**Every L10/L11 hit → run `../file-upload-path-traversal-audit.md`. Headless browser, CSV export, email, LaTeX, and query-string concatenation sinks → `../output-generation-injection-audit.md` (not covered by L01–L35 rows).**
+
+**HTTP parameter pollution / qs arrays:** Express parses `?amount=1&amount=9` into `['1','9']`; validation on `req.query.amount` as string then `Number(req.query.amount)` → `NaN` or the wrong element. Backend URL built with `` `?amount=${a}` `` lets `a=1%26userId%3D2` inject parameters. Use schema validation that rejects arrays and `URLSearchParams` for forwarding (**HPP-ADJ-01**).
 
 ## Deserialization / prototype pollution
 
@@ -107,6 +113,13 @@ TLS: `rejectUnauthorized: false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `https.Agent
 | `express-session` with `secret: 'keyboard cat'`, `cookie: { secure: false }`, no `regenerate()` on login (fixation) | strong secret, `secure`, `httpOnly`, `sameSite`, `req.session.regenerate` | |
 | `passport` strategy `verify` callback that returns `done(null, user)` on error paths | check every branch | |
 | Basic-auth compare with `!==` | `timingSafeEqual` | |
+| **NaN / type coercion in timestamp or auth check:** `Math.abs(now - parseInt(ts, 10)) > ttl` (`NaN > ttl` is `false` — passes!) | Check `!Number.isFinite(n)` before inequality (**NAN-ADJ-01**) | Verify parsed integer is bounded by schema (`z.number().int()`) |
+| **Framework RPC surfaces (Next.js / Remix / tRPC):** `'use server'` exports, Remix `action`/`loader`, tRPC `publicProcedure` missing session + ownership check | Enforce session + `userId` check inside every server action / procedure | Server action only reads public non-tenant catalog data |
+
+## Mass assignment & weak validator bypasses (SAST-EXT-11)
+
+- **Mass assignment (CWE-915):** `Model.create(req.body)`, `Object.assign(entity, req.body)`, `...req.body` into DB update/insert without `pick()` or strict Zod/Joi stripping unknown fields (**FP trap:** Mongoose/Prisma schema explicitly strips unknown fields or DTO validator strips them before persistence).
+- **Weak URL/origin allowlist validators (VALIDATOR-ADJ-01):** `url.includes('example.com')`, `origin.startsWith('https://example.com')` (`example.com.evil.com`), or unanchored regex `/example\.com/` used in CORS, open redirect, or SSRF guards. Always check `new URL(input).hostname === 'example.com'` or `.endsWith('.example.com')`.
 
 ## CSRF / CORS / headers / cookies
 
@@ -161,6 +174,9 @@ rg -n "new RegExp\s*\(|limit\s*:\s*['\"]?\d+mb" $G
 rg -n "ldapjs|\.search\s*\(|xpath\.select|libxmljs|noent\s*:\s*true" $G
 rg -n "graphql|introspection|ApolloServer|depthLimit|new WebSocket\.Server|io\.on\s*\(\s*['\"]connection|verifyClient" $G
 rg -n "\"(preinstall|install|postinstall)\"\s*:" --glob "package.json" -g '!node_modules/**'
+rg -n "'use server'|publicProcedure|Object\.assign\([^,]+,\s*req\.body|\.create\(\s*req\.body|\.update\(\s*req\.body" $G
+rg -n "(parseInt|parseFloat|Number)\s*\([^)]*(ts|time|exp|iat|sig|amount)" $G
+rg -n "\.(includes|startsWith|endsWith)\s*\(\s*['\"]https?://|new RegExp\(" $G
 ```
 
 ## Class coverage index
@@ -193,12 +209,12 @@ rg -n "\"(preinstall|install|postinstall)\"\s*:" --glob "package.json" -g '!node
 | L24 | `rejectUnauthorized:false`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, custom `checkServerIdentity` returning undefined | default verification, pinned CA via `ca` | test-only agents (check path) |
 | L25 | secrets in `config*.js`, `process.env.X || 'default'`, `.env` committed, `NODE_ENV` dev in prod | env without fallback, fail at boot | `.env.example` with placeholders |
 | L26 | `res.json({error: err.message/stack})`; Express default handler in dev mode leaks stack | generic message + correlation id | stack only when `NODE_ENV=development` |
-| L27 | `log.info(req.body/headers)`, logging OTP/token/PAN/Aadhaar | redaction/masking serializers | check which keys the masking layer covers |
+| L27 | `log.info(req.body/headers)`, logging OTP/token/PAN/Aadhaar/VPA/UPI ref | redaction/masking serializers | check which keys the masking layer covers |
 | L28 | `new RegExp(user)`, nested quantifiers on input, no body limit, unbounded `limit` query, sync crypto/fs in handlers, `JSON.parse` of huge body | `re2`/`safe-regex`, body limits, pagination caps | constant regex on short bounded input |
 | L29 | read-modify-write on balance/seat without transaction or atomic `$inc`/`findOneAndUpdate`; `await` between check and act; shared module-level state across requests | DB transactions, atomic operators, unique indexes, Redis `SET NX` locks | single-threaded JS still races across `await` and across PM2 workers |
 | L30 | client-sent price/amount trusted; `parseInt` without radix/NaN check; float money math; qs array/object type confusion (`?amount[]=1`) | recompute server-side, integers in minor units, schema validation (Joi/Zod) | |
 | L31 | native addons (`node-gyp`, N-API) buffer handling; `Buffer.allocUnsafe` exposed to clients; `new Buffer(n)` (deprecated, uninitialized) | `Buffer.alloc`; see `c-cpp.md` for addon source | pure JS has no memory corruption |
-| L32 | `preinstall/postinstall` scripts in deps, unpinned `*`/`latest`, missing lockfile, `npm install` in CI instead of `npm ci`, typosquats, git-URL deps | lockfile + `npm ci`, `--ignore-scripts` where possible | SCA is opt-in (code-only default) |
+| L32 | `preinstall/postinstall` scripts in deps, unpinned `*`/`latest`, missing lockfile, `npm install` in CI instead of `npm ci`, typosquats, git-URL deps | lockfile + `npm ci`, `--ignore-scripts` where possible | unpinned deps alone → **HYGIENE-ADJ-01** (Residual, not VULN); dependency CVEs out of scope (v4.65) |
 | L33 | GraphQL introspection in prod, no depth/cost limit, per-resolver auth missing; `ws`/socket.io without auth on `connection`, no origin check | `graphql-depth-limit`, resolver auth, `verifyClient`/handshake auth | see `../protocol-scans-graphql-ws-grpc.md` |
 | L34 | `obj[req.query.method]()` dynamic dispatch, `require(path)` from input, `global[name]` | allow-listed handler map | |
 | L35 | `==` coercion in auth checks; `qs` deep objects; `async` errors unhandled crash the process (DoS); `setTimeout(string)`; `vm` sandbox assumption; Express 4 does not catch rejected promises | `===`, `express-async-errors` / try-catch, `process.on('unhandledRejection')` logging | |

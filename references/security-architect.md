@@ -89,16 +89,9 @@ Fill from code reads — cite file:line for "Observed".
 
 ---
 
-## ARCH-06 — CVE threat intelligence (researcher)
+## ARCH-06 — Dependency risk (out of scope)
 
-When `npm audit` or CVE-DEPS finds issues:
-
-1. Read advisory: attack vector, affected versions, fixed version.
-2. Search codebase for **vulnerable API surface** (not just package name).
-3. Check **CISA KEV** / public exploit availability for Critical items.
-4. Prioritize: **KEV + reachable** → P0 in remediation.
-
-**Do not** report CVE without reachability pass (see `cve-exploitability.md`).
+Dependency/CVE analysis (`npm audit`, OSV, KEV, advisories) is **not part of this skill** — those reference files were deleted in v4.65. Do not run dependency audits or produce CVE findings. Record vulnerable-component risk as **Residual — not in skill scope** in the Completeness register and move on. First-party vulnerable *usage* of a library (source→sink in this repo) is still reported as a normal VULN.
 
 ---
 
@@ -123,7 +116,7 @@ Links to `iac-misconfig-scan.md` findings.
 | ARCH-03 | STRIDE threat table |
 | ARCH-04 | Sensitive data flow map |
 | ARCH-05 | Security control gap (ASVS) |
-| ARCH-06 | CVE threat intel + KEV prioritization |
+| ARCH-06 | Dependency risk = out of scope (Residual note only) |
 | ARCH-07 | IaC blast radius analysis |
 
 **Status:** `PASS` (documented, no gaps) | `FINDING` (gap linked to VULN/CVE/IAC) | `PARTIAL` | `N/A` (trivial repo)

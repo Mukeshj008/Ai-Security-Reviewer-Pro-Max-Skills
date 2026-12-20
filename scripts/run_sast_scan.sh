@@ -115,14 +115,7 @@ run_check "SAST-EXT-07" "Zip bomb" 'unzip|extractAll|adm-zip|yauzl|decompress.*w
 
 run_check "SAST-BUS-01" "Message bus boundary" 'JSON\.parse\(message\.|eachMessage|consumer\.run'
 
-echo "--- [DEPS-01] npm audit ---" | tee -a "$OUT"
-if [ -f package.json ] && command -v npm >/dev/null 2>&1; then
-  npm audit --production 2>&1 | head -40 | tee -a "$OUT" || true
-else
-  echo "SKIP: no package.json or npm" | tee -a "$OUT"
-fi
-echo "" | tee -a "$OUT"
-
+# Dependency auditing is out of scope for this skill (v4.65) — nothing runs here
 echo "--- [DAST-HOST-01] burp host discovery ---" | tee -a "$OUT"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ -f "$SCRIPT_DIR/discover_burp_hosts.sh" ]; then

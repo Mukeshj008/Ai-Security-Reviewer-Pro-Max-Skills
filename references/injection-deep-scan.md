@@ -190,4 +190,4 @@ Only send if host discovered per `burp-host-discovery.md`. Read-only GET/POST fi
 | SAST-LEAK-01…08 | Stack trace / error disclosure |
 | SAST-SECRET-01…12 | Hardcoded secrets |
 
-**Note:** Extended INJ rows are attested in **Appendix H** (TAX-INJ); core 109-check SAST-INJ-* rows remain five (XSS, RCE, CMD, XXE, XML).
+**Note:** Extended INJ rows are attested in **Appendix H** (TAX-INJ); core 94-check SAST-INJ-* rows remain five (XSS, RCE, CMD, XXE, XML).

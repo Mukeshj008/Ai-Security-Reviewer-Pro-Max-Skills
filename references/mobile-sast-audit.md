@@ -262,7 +262,7 @@ Hardcoded keys → LEAK/VULN; ECB/hardcoded IV → VULN.
 ## Step 7 — Logging & error surfaces
 
 ```bash
-rg -n "Log\.[dviwe]\s*\([^)]*(token|password|otp|pin|Authorization|Bearer|session|cookie|card|pan)" \
+rg -n "Log\.[dviwe]\s*\([^)]*(token|password|otp|pin|Authorization|Bearer|session|cookie|card|pan|vpa|upi)" \
   --glob '**/*.{java,kt}' -i
 rg -n "print\(|NSLog\(|os_log\(|Logger\(|debugPrint\(" --glob '**/*.{swift,m}' | head -30
 rg -n "console\.(log|debug)\([^)]*(token|password|otp)" --glob '**/*.{ts,tsx,js}' -i | head -30
@@ -356,7 +356,7 @@ Bridge methods that accept URLs/file paths from JS without validation → FINDIN
 
 - Frida hooking, SSL unpinning demos, dynamic runtime patching  
 - Store listing / binary-only APK without source (unless user provides decompiled tree in workspace)  
-- Dependency CVE of Play services / CocoaPods (code-only / SCA mode rules apply)  
+- Dependency CVE of Play services / CocoaPods (dependency analysis out of scope, v4.65)  
 - Social engineering of users to install attacker APK beyond what exported IPC already allows  
 
 Mark these **Residual — not assessed (static-only mobile mode)** in Completeness & Residual Risk Register when mobile is in scope.

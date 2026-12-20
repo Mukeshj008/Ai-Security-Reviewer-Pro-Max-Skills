@@ -1,6 +1,6 @@
-# Attack Chain Narratives (additive — optional user report section)
+# Attack Chain Narratives (user report section — mandatory when G10 `attack_chains: complete`)
 
-**Purpose:** Compose multi-finding kill chains for stakeholders. **Optional** — does not replace individual VULN entries.
+**Purpose:** Compose multi-finding kill chains for stakeholders. Does not replace individual finding IDs. Internal draft: **`.security-review/attack-chains.md`** per **`attack-chain-protocol.md`** (v4.75 G10).
 
 **Placement:** After **Top Structural Risks**, before **Security Verification Checklist**.
 

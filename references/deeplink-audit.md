@@ -85,7 +85,10 @@ rg -n -i "Uri\.(parse|build)|URLSearchParams|queryParameters|getQueryParameter\s
 rg -n -i "getQueryParameter\s*\(\s*[\"'](url|redirect|next|return|target|dest|link|continue)" --glob '**/*.{java,kt,js,ts,swift,dart}'
 rg -n -i "loadUrl\s*\(.*get(Data|StringExtra)|loadUrl\s*\(.*deeplink|WebView.*deep" --glob '**/*.{java,kt,js,ts,swift}'
 rg -n -i "openURL\s*\(|canOpenURL|Linking\.openURL\s*\([^)]*deeplink|Linking\.openURL\s*\([^)]*url" --glob '**/*.{js,ts,swift}'
+rg -n "featuretype.*openlink|featuretype === ['\"]openlink['\"]|params\.url" --glob '**/*.{js,ts,tsx}' --glob '!**/node_modules/**'
 ```
+
+**Web SPA pattern:** `featuretype=openlink` handlers that call `openWebPage({ url: params.url })` or `window.location = params.url` without applying an in-repo allowlist (e.g. unused `TRUSTED_DOMAIN` regex) → **Firm** open redirect if deeplink query is attacker-influenceable.
 
 **Require allowlist evidence** (exact hosts/paths or signed link verification). If handler navigates to attacker-controlled URL from deep-link param → **VULN-NNN** (CWE-601 Open Redirect / CWE-939 Improper Authorization of Intent).
 

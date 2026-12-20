@@ -38,6 +38,8 @@
 
 ## Path / file / upload
 
+> Every hit here → run `../file-upload-path-traversal-audit.md`. `Path.Combine(base, abs)` returns `abs`; `IFormFile.FileName` is attacker-controlled. Export/PDF/email sinks → `../output-generation-injection-audit.md`.
+
 `Path.Combine(base, user)` — an absolute `user` **replaces** base; `File.ReadAllText/OpenRead/Delete`, `PhysicalFile(user)`, `IFormFile.FileName` as path, `ZipFile.ExtractToDirectory` (safe in .NET Core 2.0+ for `..`; `ZipArchiveEntry.ExtractToFile` with `FullName` joined manually is not). Fix: `Path.GetFullPath(Path.Combine(base, name)).StartsWith(Path.GetFullPath(base) + Path.DirectorySeparatorChar)`, `Path.GetFileName`, `PhysicalFileProvider`.
 
 ## Deserialization
@@ -146,7 +148,7 @@ rg -n "HotChocolate|GraphQL|MapHub|Hub\b|Grpc\.AspNetCore|AddGrpc" $G
 | L29 | read-modify-write without `RowVersion`/`[ConcurrencyCheck]` or transaction isolation, `async void`, static mutable state in singletons | optimistic concurrency, `Interlocked`, scoped services | |
 | L30 | `double` for money, unchecked arithmetic overflow (default unchecked), client totals trusted | `decimal`, `checked { }`, server recompute | |
 | L31 | `unsafe` blocks, `fixed`, `stackalloc` with user size, `Marshal.*`, P/Invoke (`DllImport`) buffers | `Span<T>` with bounds, safe wrappers; native code → `c-cpp.md` | managed C# is memory-safe |
-| L32 | NuGet without lock file (`packages.lock.json`), floating versions (`1.*`), multiple feeds without source mapping (dependency confusion), MSBuild targets in packages | `RestorePackagesWithLockFile`, package source mapping | SCA opt-in |
+| L32 | NuGet without lock file (`packages.lock.json`), floating versions (`1.*`), multiple feeds without source mapping (dependency confusion), MSBuild targets in packages | `RestorePackagesWithLockFile`, package source mapping | dependency CVEs out of scope (v4.65) |
 | L33 | HotChocolate without `MaxExecutionDepth`/cost analysis, introspection on; SignalR hubs without `[Authorize]`; gRPC services without auth | limits, hub/method authorization | |
 | L34 | `Type.GetType(user)` + `Activator.CreateInstance`, `MethodInfo.Invoke` by user name, `Assembly.Load(user)` | allow-list | |
 | L35 | `string.Equals` without `Ordinal` (culture issues in security checks, e.g. Turkish `i`), `async void` exceptions crash process, `ToString()` of entities leaking secrets | `StringComparison.Ordinal`, `CryptographicOperations.FixedTimeEquals` | |

@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Enable GitHub Pages (/docs) and set repo Topics + homepage.
-# Requires GH_TOKEN or GITHUB_TOKEN with Administration + Contents on the repo.
+# Enable GitHub Pages (/docs) and set repo Topics + homepage (maintainer tooling).
+# Requires:
+#   GITHUB_REPOSITORY — owner/repo (or set REPO_URL and derive owner/repo)
+#   GH_TOKEN or GITHUB_TOKEN — Administration + Contents on the repo
+# Optional:
+#   GITHUB_PAGES_URL — public site URL (default: https://<owner>.github.io/<repo>/)
+#   GITHUB_PAGES_BRANCH — default main
 set -euo pipefail
 
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
@@ -9,25 +14,38 @@ if [[ -z "$TOKEN" ]]; then
   exit 1
 fi
 
-REPO="Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills"
+REPO="${GITHUB_REPOSITORY:-}"
+if [[ -z "$REPO" && -n "${REPO_URL:-}" ]]; then
+  REPO="$(printf '%s' "$REPO_URL" | sed -E 's#https?://github\\.com/([^/]+)/([^/.]+)(\\.git)?#\\1/\\2#')"
+fi
+if [[ -z "$REPO" ]]; then
+  echo "Set GITHUB_REPOSITORY (owner/repo) or REPO_URL." >&2
+  exit 1
+fi
+
+OWNER="${REPO%%/*}"
+NAME="${REPO##*/}"
+PAGES_BRANCH="${GITHUB_PAGES_BRANCH:-main}"
+DEFAULT_PAGES="https://$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]').github.io/${NAME}/"
+PAGES_URL="${GITHUB_PAGES_URL:-$DEFAULT_PAGES}"
+
 API="https://api.github.com/repos/${REPO}"
 AUTH=( -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" )
 
 curl -sS "${AUTH[@]}" -X PATCH "$API" \
-  -d '{"homepage":"https://mukeshj008.github.io/Ai-Security-Reviewer-Pro-Max-Skills/"}' >/dev/null
+  -d "$(printf '{"homepage":"%s"}' "$PAGES_URL")" >/dev/null
 
 curl -sS "${AUTH[@]}" -X PUT "$API/topics" \
   -d '{"names":["ai-security-reviewer","cursor-skill","claude-skill","sast","dast","owasp","appsec","security-review","false-positives"]}' >/dev/null
 
-# Enable Pages from main /docs (201 if new, 409 if already on).
 pages_code="$(curl -sS -o /tmp/gh-pages-enable.json -w '%{http_code}' "${AUTH[@]}" -X POST "$API/pages" \
-  -d '{"source":{"branch":"main","path":"/docs"}}')"
+  -d "$(printf '{"source":{"branch":"%s","path":"/docs"}}' "$PAGES_BRANCH")")"
 if [[ "$pages_code" != "201" && "$pages_code" != "409" ]]; then
   echo "Pages enable returned HTTP ${pages_code}:" >&2
   cat /tmp/gh-pages-enable.json >&2
   exit 1
 fi
 
-echo "Homepage, topics, and GitHub Pages (main /docs) are set."
-echo "Site: https://mukeshj008.github.io/Ai-Security-Reviewer-Pro-Max-Skills/"
+echo "Homepage, topics, and GitHub Pages (${PAGES_BRANCH} /docs) are set."
+echo "Site: ${PAGES_URL}"
 echo "Repo: https://github.com/${REPO}"

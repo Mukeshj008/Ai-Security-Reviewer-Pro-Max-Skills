@@ -9,6 +9,8 @@ Apply when running `generate_html_report.py`. Source: ui-ux-pro-max design syste
 | Issue | Fix |
 |-------|-----|
 | Wide tables overflow page | All tables wrapped in `.table-wrap` with horizontal scroll |
+| Instance Source/Sink paths clip / one line | `.instances-wrap`: `table-layout: fixed`, `overflow-wrap: anywhere` on `td`/`code`; narrow Instance column |
+| Findings table / detail cards | Sorted **Critical → High → Medium → Low → Info**, then by finding ID (`sort_findings_by_severity`) |
 | Master register 11 columns | `.master-wrap` min-width; Source/Sink cols 4–5 monospace + `word-break` |
 | Duplicate Risk Score h3 | Suppressed when risk banner rendered |
 | Duplicate Severity Distribution | Table suppressed in HTML (counts in register + KPI) |

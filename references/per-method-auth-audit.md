@@ -4,6 +4,8 @@
 
 **Rule:** every HTTP endpoint method must be evaluated **individually**, not by file-level annotation presence.
 
+**Artifact (v4.74):** when the matrix is complete, save `.security-review/bfla-route-matrix.md` (or equivalent table in Scan Attestation) and set `bfla_route_matrix: complete` in memory — see `lane-completeness-gate.md`.
+
 This reference supplements `route_auth_audit.md` with method-level granularity for **annotation-based frameworks** (Spring, Spring Security, Quarkus, ASP.NET, NestJS, FastAPI dependencies).
 
 **Authorization is separate from authentication:** after classifying authentication, run `authorization-privilege-escalation-audit.md` for every authenticated application. Every sensitive method needs an expected role/permission, an action-level enforcement location, and owner/tenant disposition. “Authenticated” alone does not protect admin functionality.
@@ -11,6 +13,17 @@ This reference supplements `route_auth_audit.md` with method-level granularity f
 ---
 
 ## Step 1 — Inventory every endpoint method (not file)
+
+### JAX-RS / Jersey / Dropwizard (Java)
+
+No global `ContainerRequestFilter` auth is common — **every `@Path` class** is a candidate.
+
+```bash
+rg -l '@Path\(' --glob '**/*Resource*.java' --glob '**/*Controller*.java'
+rg -n '@(GET|POST|PUT|PATCH|DELETE)\b' --glob '**/*Resource*.java'
+```
+
+Read each HTTP handler module whose paths suggest sensitivity (`debug`, `callback`, `webhook`, `admin`, `internal`, `billing`, `account`, `user`, `audit`, `export`) **in full** for method-level auth. Then run `finding-recall-gate.md` Step 2.
 
 ### Spring / Java
 

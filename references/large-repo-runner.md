@@ -8,6 +8,8 @@ Read every path in `inventory.json` → `must_read_files`, tests included. Do no
 
 Speed, without dropping files: do not call Read once per file. Run `scripts/next_read_batch.py`. It prints the next unread files **in full** (default 120KB per call; a bigger file is its own batch and is not cut). Judge every `===== FILE =====` block, then `--ack`, then run it again. Stop the loop only when it prints `BATCH_EMPTY`.
 
+**Forbidden (v4.77):** `for i in …; do next_read_batch.py --ack; done` without reading each batch output — that passes G1 but fails G11 and causes missed routes. After `BATCH_EMPTY`, run `finding-recall-gate.md` (route inventory is **not** implied by file coverage).
+
 A file counts as read only when its full text was in a batch you looked at and then acked into `.security-review/files-read.log`. Key/cert paths in `secret_files_metadata_only` are recorded by name and type and are not opened.
 
 `status: complete` is forbidden while any **production** path is unread, any config is unread, or any HTTP module is unwalked. Do not pause the review to wait for the user.
@@ -23,8 +25,9 @@ A file counts as read only when its full text was in a batch you looked at and t
 | Run `enumerate_inventory.py` once per clone (or when memory stale) | Re-walk the whole tree every turn |
 | Keep walking every config and every HTTP module in this same session until the report is written | Ask the user to say CONTINUE, or print CONTINUE LARGE-REPO |
 | Update `scan-session-memory.md` after each module | Set `status: complete` while Residual HTTP or unread configs exist |
-| HTML report only when Residual is empty, or the user says `stop and ship partial` (then `status: in_progress`) | Spawn subagents, Task workers, or shard scans |
-| Run `next_read_batch.py` until `BATCH_EMPTY`, then AUTH-walk each HTTP module from those files | Skip a file, ack a batch you did not read, or call the scan complete with one path missing from `files-read.log` |
+| HTML report only when `check_coverage_gate.py` exits 0 (or user `stop and ship partial`, still not complete) | Spawn subagents, Task workers, or shard scans |
+| Follow `no-partial-handoff.md` — no chat findings until gate PASS | Write `*_security_report.*` before every file is acked |
+| Run `next_read_batch.py` until `BATCH_EMPTY`, then **G11** `finding-recall-gate.md`, then AUTH-walk each HTTP module | Skip a file, **shell-loop `--ack` without reading each FILE block**, or call scan complete with one path missing from `files-read.log` |
 
 ---
 

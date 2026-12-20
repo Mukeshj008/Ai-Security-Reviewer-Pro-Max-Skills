@@ -21,7 +21,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-SKILL_VERSION = "4.51.0"
+SKILL_VERSION = "4.79.0"
 
 DEFAULT_MAX_WORKERS = 4
 # Shard budget: ~10k LOC or 80 files, whichever comes first.
@@ -763,6 +763,54 @@ def write_memory(path: Path, http_mods: list[str], configs: list[str], n_files_h
                 f"rule: status complete is forbidden until read == enumerated. "
                 f"A named Residual is not a substitute for an unread code file.\n"
             )
+        lane_block = """## Application archetype brief (Phase 4 — Read-derived)
+status: pending
+
+## Lane completeness (v4.74)
+archetype_brief: pending
+bfla_route_matrix: pending
+egress_log_lens: pending
+credential_surface_inventory: pending
+trust_integrity_failopen: pending
+crypto_session_lane: pending
+module_parity_walk: pending
+ledger_structural_categories: pending
+
+## Reasoning completeness (v4.75)
+codebase_synthesis: pending
+integration_trust_map: pending
+hypothesis_backlog: pending
+attack_chains: pending
+autonomous_investigation: pending
+
+## Finding recall (v4.77)
+http_route_inventory: pending
+sensitive_route_verdicts: pending
+failopen_trust_sweep: pending
+ops_script_sweep: pending
+candidate_ledger_closed: pending
+finding_recall_gate: pending
+"""
+        if "## Finding recall (v4.77)" not in text:
+            text = text.rstrip("\n") + (
+                "\n\n## Finding recall (v4.77)\n"
+                "http_route_inventory: pending\n"
+                "sensitive_route_verdicts: pending\n"
+                "failopen_trust_sweep: pending\n"
+                "ops_script_sweep: pending\n"
+                "candidate_ledger_closed: pending\n"
+                "finding_recall_gate: pending\n"
+            )
+        if "## Reasoning completeness (v4.75)" not in text:
+            text = text.rstrip("\n") + "\n\n## Reasoning completeness (v4.75)\ncodebase_synthesis: pending\nintegration_trust_map: pending\nhypothesis_backlog: pending\nattack_chains: pending\nautonomous_investigation: pending\n"
+        if "## Lane completeness (v4.74)" not in text:
+            text = text.rstrip("\n") + "\n\n" + lane_block
+        if "## Application archetype brief" not in text:
+            text = text.replace(
+                "## Lane completeness (v4.74)",
+                "## Application archetype brief (Phase 4 — Read-derived)\nstatus: pending\n\n## Lane completeness (v4.74)",
+                1,
+            )
         if "## Language packs" in text:
             text = re.sub(r"## Language packs.*?(?=\n## |\Z)", section.rstrip("\n"), text, count=1, flags=re.S)
             path.write_text(text, encoding="utf-8")
@@ -814,6 +862,34 @@ walked_list:
 | Module | HTTP | AUTH walked | Notes |
 |--------|------|-------------|-------|
 {rows}
+
+## Application archetype brief (Phase 4 — Read-derived)
+status: pending
+
+## Lane completeness (v4.74)
+archetype_brief: pending
+bfla_route_matrix: pending
+egress_log_lens: pending
+credential_surface_inventory: pending
+trust_integrity_failopen: pending
+crypto_session_lane: pending
+module_parity_walk: pending
+ledger_structural_categories: pending
+
+## Reasoning completeness (v4.75)
+codebase_synthesis: pending
+integration_trust_map: pending
+hypothesis_backlog: pending
+attack_chains: pending
+autonomous_investigation: pending
+
+## Finding recall (v4.77)
+http_route_inventory: pending
+sensitive_route_verdicts: pending
+failopen_trust_sweep: pending
+ops_script_sweep: pending
+candidate_ledger_closed: pending
+finding_recall_gate: pending
 
 ## Manifests already run (names only — optional hints)
 - enumerate_inventory.py

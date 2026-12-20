@@ -17,7 +17,7 @@ An unauthenticated caller who can reach `/support/leads/details` can read full l
 2. Name **this finding's** asset, route, or config — not a category template.
 3. Cover confidentiality, integrity, availability, and business harm in the prose when they apply; skip dimensions that are none.
 4. Do **not** duplicate the Classification table.
-5. **Multi-instance (N ≥ 2):** use **`#### Instance N`** under `### Impact Assessment` with **2–3 sentences each** naming that instance's data/action harm (`per-instance-narrative.md`). One generic paragraph for all instances is not sufficient.
+5. **Multi-instance (N ≥ 2):** write **one holistic** Impact paragraph (2–5 sentences) covering combined harm across instances; name the worst-case path in prose if helpful. **Do not** use `#### Instance N` under Impact (`per-instance-narrative.md` v4.78).
 
 The HTML generator converts a leftover CIA table into sentences, but new reports must be written as prose.
 

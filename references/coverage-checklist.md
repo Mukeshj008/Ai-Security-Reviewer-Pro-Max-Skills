@@ -1,6 +1,6 @@
 # Master Coverage Checklist — OpenGrep-aligned SAST + Full Review
 
-**Mandatory:** Execute every check in **`report-coverage-matrix.md`** (109 checks). Record results in **`internal-scan-log.md`** — **not** Appendix E in the user report.
+**Mandatory:** Execute every first-party check (94 checks). Record results in **`internal-scan-log.md`** — **not** Appendix E in the user report.
 
 **Report contract:** `report-output-spec.md`  
 **How to execute:** `agent-execution.md` — you run manifest `rg` / `graphify`; **no scan scripts**.
@@ -10,9 +10,9 @@ Status (Appendix F): `PASS` | `FAIL` | `SKIP` | `PARTIAL`
 
 ---
 
-## Quick inventory (~109 defined checks)
+## Quick inventory (94 defined checks)
 
-> **Count note:** "109" is the **defined superset**. Active count varies by mode — in default code-only mode CVE/OSV/DEPS/SCA-MAVEN rows are **N/A** (~89 active). See `vulnerability-coverage-overview.md` for the canonical mode-adjusted count; do not treat the sum below as an exact code-only total.
+> **Count note:** "94" is the **defined superset** of first-party code checks. Dependency/CVE/SCA rows were **deleted in v4.65** — there is no dependency-audit row at any count. Active count varies by mode and stack.
 
 | ID range | Count | Manifest |
 |----------|-------|----------|
@@ -22,11 +22,9 @@ Status (Appendix F): `PASS` | `FAIL` | `SKIP` | `PARTIAL`
 | SAST-SECRET-01 … 12 | 12 | `secrets-patterns.md` |
 | SAST-INJ-XSS, RCE, CMD, XXE, XML | 5 | `injection-deep-scan.md` |
 | SAST-EXT-01 … 07 | 7 | `additional_vulns.md` |
-| CVE-DEPS/REACH/CODE | 14 | `cve-exploitability.md` |
 | IAC-DOCKER/K8S/TF/NGINX/CI | 21 | `iac-misconfig-scan.md` |
 | ARCH-01 … 07 | 7 | `security-architect.md` (internal — Top 3 risks in user report) |
 | DAST-HOST-01, DAST-AUTH-PROBE, DAST-INJ-PROBE | 3 | `dast_scan_manifest.md` |
-| DEPS-01 | 1 | `npm audit` (agent-run) |
 | GRAPH-01, 02, 03 | 3 | `graphify_security.md` |
 
 ---
@@ -41,6 +39,6 @@ After internal log is complete, copy aggregated counts into the **Security Verif
 
 ## SAST-OG (OpenGrep `vulnerability_class`)
 
-See **`report-coverage-matrix.md`** for the full 109-row template and manifest cross-links.
+See **`internal-scan-log.md`** for the worksheet format and manifest cross-links.
 
 Completion gate: no PENDING rows in internal log at handoff; every FINDING links to a checklist ID or Appendix A filter.

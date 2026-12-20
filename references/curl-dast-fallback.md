@@ -1,8 +1,8 @@
-# curl DAST Fallback (MANDATORY when Burp MCP unavailable — user permission required)
+# curl DAST Fallback (optional, user permission required)
 
 When **`user-burp`** MCP is **not** configured, `send_http1_request` fails, or the user rejects Burp MCP probes:
 
-1. **Do not install Burp Suite** or Burp MCP — per `dependency-install-policy.md`
+1. **Do not install Burp Suite, Burp MCP, or curl** as part of this skill.
 2. **Ask the user for permission** before running **any** `curl` command — see **`dast-verification-flow.md`** § User permission prompt. **Never run curl silently.**
 3. If user **approves** → run `curl` in the terminal (Shell tool) — the **only** permitted HTTP verification tool when Burp is absent
 4. If user **denies** → skip live probes; status = `Not Verified (live probe skipped — user declined)` — **still include `### Burp Suite PoC`** in every HTTP finding
@@ -23,7 +23,7 @@ Same host rules as Burp — **never** probe `localhost` / `127.0.0.1`.
 | Burp MCP missing / error / user rejected | **Ask user permission** → if approved, run **curl only** in terminal |
 | User declines curl | **No live probe** — `Not Verified (live probe skipped — user declined)`; **mandatory Burp PoC** in finding |
 | Burp absent, curl attempted (user approved) | No other HTTP tool may be used for verification |
-| `curl` missing | Install per `dependency-install-policy.md`, then run probes (after user approval) |
+| `curl` missing | No live probe — `Not Verified (curl unavailable)`; retain the crafted Burp PoC |
 | No external host in code | Skip live probes — `Not Verified (no target host in code)`; Burp PoC with `[TARGET_HOST]` |
 
 **Never** mark Phase 7 incomplete solely because Burp MCP is absent **if** user declined curl **and** every HTTP finding has a crafted `### Burp Suite PoC`.

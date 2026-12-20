@@ -297,9 +297,9 @@ Each hit on a controller serving real traffic → **High LEAK-NNN** unless heade
 Classify leaked fields: **PII** (identity), **PHI** (health), **PFI** (financial/payment).
 
 ```bash
-rg -n 'log\.(info|debug|warn)\([^)]*(password|otp|pan|aadhaar|aadhar|cvv|pin|mobile|phone|email|ssn|dob|patient|diagnosis|prescription|balance|iban|card)\b' --type java --type kotlin -i \
+rg -n 'log\.(info|debug|warn)\([^)]*(password|otp|pan|aadhaar|aadhar|cvv|pin|mobile|phone|email|ssn|dob|patient|diagnosis|prescription|balance|iban|card|vpa|upi|utr)\b' --type java --type kotlin -i \
   -g '!**/test/**'
-rg -n 'console\.(log|info|warn)\([^)]*(password|otp|cvv|ssn|creditCard|patient|diagnosis|pan|balance)' --type js --type ts -i
+rg -n 'console\.(log|info|warn)\([^)]*(password|otp|cvv|ssn|creditCard|patient|diagnosis|pan|balance|vpa|upi|utr)' --type js --type ts -i
 ```
 
 ---
@@ -374,14 +374,17 @@ For Node-only projects → Appendix H **TAX-MEM** = **N/A**.
 
 ## §10 API security extensions
 
-### §10.5 Missing rate limiting
+### §10.5 Missing rate limiting (v4.68 — no finding without brute-force proof)
 
 ```bash
 rg -n "rateLimit|rate-limit|express-rate-limit|slowDown|throttle|TooManyRequests|429" --glob "*.{js,ts,py,java}" -g '!node_modules/**'
 rg -n "router\.(post|put|delete|patch)\s*\(\s*['\"]/(login|auth|register|otp|reset|password)" --glob "routes/**/*.{js,ts}" -g '!node_modules/**'
 ```
 
-If login/OTP routes exist without rate-limit middleware → document as **Medium** architectural gap (manual G4).
+**Do not** create `VULN-*` / `AUTH-*` for “no rate-limit middleware” alone. Apply **`RATE-ADJ-01`** (`precision-false-positive-adjudication.md`):
+
+- **Residual / Top Structural Risks (one line):** generic absence of rate limiting on non-auth routes, or rate limiting exists only at an undocumented gateway.
+- **Detailed Finding only when:** OTP/PIN/login verify has **no** attempt counter in code **and** no rate-limit middleware/gateway config in the repo on that route **and** G4 proves practical brute-force/credential-stuffing against a **short fixed secret** (e.g. 6-digit OTP) — not “missing best practice.”
 
 ---
 

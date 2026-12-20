@@ -4,6 +4,8 @@
 
 **Also run this BUS matrix** when the repo is e-commerce, payments, wallet, loyalty, catalog, storefront, or marketplace.
 
+**Always run with logical lane:** `trust-boundary-fraud-audit.md` (payment manipulation, response-oracle OTP bypass, client trust boundaries) — not optional for fintech.
+
 **Does not replace** G1–G5 or `senior-researcher.md` — adds money-specific abuse where generic LOG-* is not enough.
 
 ---
@@ -22,6 +24,18 @@
 | BUS-08 | **Workflow skip** | Jump state machine (SHIPPED without PAID) | State transition |
 | BUS-09 | **Rate limit / OTP brute force** | No lockout on OTP/login/payment PIN | Auth endpoints |
 | BUS-10 | **Test/debug in prod** | `/test`, `debug=true`, mock payment flags | Controllers, filters |
+| BUS-11 | **Payment return / deep link oracle** | Paid on `?status=success`, app scheme, or client parsing redirect — no server PSP lookup | Return handler, mobile router |
+| BUS-12 | **Response-only step-up** | Withdraw/payout after OTP UI success; server never re-reads verify row | POST /withdraw, /payout |
+| BUS-13 | **Client MFA / KYC flags** | `mfaVerified`, `kycVerified`, `deviceTrusted` in JSON trusted on money routes | Payment / onboard handlers |
+| BUS-14 | **Rounding / FX client trust** | Client `fxRate`, fee order, minor-unit field (see **BL-FIN-03**) | Conversion service |
+| BUS-15 | **Cashback before settle** | Loyalty on `PENDING` / `INITIATED` (see **BL-FIN-07**) | Reward listeners |
+| BUS-16 | **Terminal state rollback** | `SUCCESS` → `PENDING` replay capture (see **BL-SM-12**) | Admin/callback |
+| BUS-17 | **Maker-checker bypass** | Self-approve payout/config (see **BL-SM-18**) | Approval service |
+| BUS-18 | **Suspended merchant transact** | `DISABLED` merchant/user still debits (see **BL-LIFE-21**) | Auth filter |
+| BUS-19 | **Identity normalization fraud** | Bonus/referral duplicate via email/phone variant (see **BL-LIFE-29**) | Signup / reward |
+| BUS-20 | **Cancel after fulfillment** | Refund after `SHIPPED`/`REDEEMED` (see **BL-RES-43**) | Cancel API |
+
+Full narrative + RESP/PAY/FRAUD IDs: **`trust-boundary-fraud-audit.md`**.
 
 ```bash
 rg -n "amount|price|discount|quantity|refund|wallet|coupon|promo|debug_panel|/test" \

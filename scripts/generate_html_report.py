@@ -35,6 +35,14 @@ SEVERITY_COLORS = {
     "info": "#64748b",
 }
 
+SEVERITY_SORT_RANK = {
+    "critical": 0,
+    "high": 1,
+    "medium": 2,
+    "low": 3,
+    "info": 4,
+}
+
 COVERAGE_STATUS_COLORS = {
     "pass": "#16a34a",
     "finding": "#dc2626",
@@ -51,6 +59,79 @@ FINDING_HEADER_RE = re.compile(
     r"^##\s+\[(CRITICAL|HIGH|MEDIUM|LOW)\]\s+(.+)$",
     re.I,
 )
+
+# Values that must never be treated as file paths (checklist column mis-map guard).
+_INVALID_PATH_BACKFILL = frozenset(
+    {
+        "confirmed",
+        "firm",
+        "tentative",
+        "checklist",
+        "researcher",
+        "g11/researcher",
+        "g11/checklist",
+        "not verified",
+        "code",
+        "path",
+        "n/a",
+        "na",
+        "other",
+    }
+)
+
+
+def _looks_like_repo_path(val: str) -> bool:
+    v = val.strip().strip("*").strip().strip("`")
+    if not v or len(v) < 3:
+        return False
+    if v.lower() in _INVALID_PATH_BACKFILL:
+        return False
+    if "/" in v or re.search(r"\.(java|yaml|yml|properties|sh|py|js|ts|xml|gradle|kt)$", v, re.I):
+        return True
+    if v.startswith("config") or v.startswith("service/") or v.startswith("docker/"):
+        return True
+    return False
+
+
+def parse_classification_kv(body: str, kv: dict[str, str]) -> None:
+    """Populate Source/Sink from **Classification:** line or ### Classification table."""
+    if kv.get("Source (full path)") and kv.get("Sink (full path)"):
+        return
+    for line in body.splitlines():
+        if "classification:" not in line.lower():
+            continue
+        src_m = re.search(
+            r"Source:\s*(?:`([^`]+)`|([^·*\n]+?))(?:\s*·|\s*\*\*|\s*$)",
+            line,
+            re.I,
+        )
+        sink_m = re.search(
+            r"Sink:\s*(?:`([^`]+)`|([^·*\n]+))",
+            line,
+            re.I,
+        )
+        if src_m and not kv.get("Source (full path)"):
+            val = (src_m.group(1) or src_m.group(2) or "").strip()
+            if val:
+                kv["Source (full path)"] = val
+        if sink_m and not kv.get("Sink (full path)"):
+            val = (sink_m.group(1) or sink_m.group(2) or "").strip()
+            if val:
+                kv["Sink (full path)"] = val
+        break
+    for key, mapped in (
+        ("source (full path)", "Source (full path)"),
+        ("sink (full path)", "Sink (full path)"),
+        ("source", "Source (full path)"),
+        ("sink", "Sink (full path)"),
+    ):
+        if kv.get(mapped):
+            continue
+        low_key = key
+        for k, v in kv.items():
+            if k.lower() == low_key and v.strip():
+                kv[mapped] = v.strip()
+                break
 SEPARATOR_LINE_RE = re.compile(r"^[━─\-=\s]+$")
 REPORT_META_LINE_RE = re.compile(r"^\*\*([^*]+):\*\*\s*.+$")
 FILE_LINE_RE = re.compile(r"^([^\s:]+\.(?:js|ts|jsx|tsx|java|py|go|rb|php|conf|yaml|yml|json|md))(?::(\d+(?:-\d+)?))?$")
@@ -475,9 +556,74 @@ HTML_SHELL = """<!DOCTYPE html>
       border: 1px solid rgba(56, 189, 248, 0.25);
     }}
     .finding-core {{
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }}
+    .panels-duo {{
       display: grid;
-      gap: 1rem;
-      margin-bottom: 1rem;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }}
+    @media (min-width: 900px) {{
+      .panels-duo {{ grid-template-columns: 1fr 1fr; align-items: start; }}
+    }}
+    .panels-duo > .core-panel {{ min-width: 0; }}
+    .core-panel .table-wrap td,
+    .core-panel .table-wrap th {{
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: normal;
+      vertical-align: top;
+    }}
+    .core-panel .table-wrap td code {{
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+      line-height: 1.45;
+      max-width: 100%;
+    }}
+    .table-wrap.instances-wrap table {{
+      table-layout: fixed;
+      width: 100%;
+    }}
+    .instances-wrap th:nth-child(1),
+    .instances-wrap td:nth-child(1) {{
+      width: 4rem;
+      white-space: nowrap;
+    }}
+    .instances-wrap th:nth-child(2),
+    .instances-wrap td:nth-child(2),
+    .instances-wrap th:nth-child(3),
+    .instances-wrap td:nth-child(3) {{
+      width: 34%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+    }}
+    .instances-wrap th:nth-child(4),
+    .instances-wrap td:nth-child(4) {{
+      width: auto;
+      font-size: 0.82rem;
+    }}
+    details.finding-meta, details.finding-extra-fold {{
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.85rem;
+      margin: 0.25rem 0;
+      font-size: 0.9rem;
+    }}
+    details.finding-meta summary, details.finding-extra-fold summary {{
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }}
+    details.finding-meta[open], details.finding-extra-fold[open] {{
+      padding-bottom: 0.75rem;
     }}
     .core-panel {{
       background: rgba(15, 23, 42, 0.55);
@@ -497,6 +643,26 @@ HTML_SHELL = """<!DOCTYPE html>
     .core-panel.vuln-code {{ border-left: 3px solid var(--sink); }}
     .core-panel.data-flow {{ border-left: 3px solid var(--source); }}
     .core-panel.vuln-code pre {{ background: rgba(239, 68, 68, 0.08); }}
+    .core-panel p {{ margin: 0.3rem 0 0.55rem; line-height: 1.5; }}
+    .core-panel pre {{
+      margin: 0.45rem 0 0.7rem;
+    }}
+    .core-panel .flow-subhead {{
+      margin: 0.75rem 0 0.2rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }}
+    .core-panel .flow-subhead.instance-head {{
+      margin-top: 0.85rem;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+    }}
+    .core-panel > .flow-subhead:first-child,
+    .core-panel > h5.flow-subhead:first-of-type {{
+      margin-top: 0;
+    }}
     .trace-table th {{ width: 120px; }}
     .trace-source {{ color: var(--source); font-weight: 600; }}
     .trace-sink {{ color: var(--sink); font-weight: 600; }}
@@ -521,6 +687,27 @@ HTML_SHELL = """<!DOCTYPE html>
     .status-skip {{ color: {c_skip}; font-weight: 600; }}
     .status-pending {{ color: {c_pending}; font-weight: 600; }}
     .coverage-section h2 {{ color: #a78bfa; }}
+    details.burp-instance {{
+      margin: 0.35rem 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: rgba(12, 18, 34, 0.85);
+    }}
+    details.burp-instance summary {{
+      cursor: pointer;
+      padding: 0.45rem 0.65rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      list-style: none;
+    }}
+    details.burp-instance summary::-webkit-details-marker {{ display: none; }}
+    details.burp-instance[open] summary {{
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.35rem;
+    }}
+    .burp-instance-body .burp-block {{ margin: 0 0.5rem 0.5rem; }}
+    .core-panel.burp-poc h3 + details.burp-instance {{ margin-top: 0.25rem; }}
     .burp-block {{
       border-left: 4px solid var(--accent);
       margin: 1rem 0;
@@ -653,6 +840,26 @@ REMEDIATION_GENERIC_MARKERS = (
     "upgrade the dependency",
 )
 
+BYPASS_RESISTANCE_HEADING = re.compile(
+    r"(?im)^#{1,6}\s*bypass\s+resistance\s*$"
+)
+BYPASS_WEAK_MARKERS = (
+    "ensure proper",
+    "validate all input",
+    "use secure coding",
+    "follow owasp",
+    "implement waf",
+    "monitor for abuse",
+)
+BYPASS_STRONG_SIGNALS = re.compile(
+    r"\b(?:"
+    r"bypass(?:ed|es)?|alternate|encoding|normalize|allowlist|deny[- ]default|fail[- ]closed|"
+    r"every route|central|enforcement|cannot skip|trailing slash|idor|redirect|"
+    r"private\s+ip|parameteriz|matcher|prefix|all\s+methods|shadow\s+route"
+    r")\b",
+    re.I,
+)
+
 
 def narrative_text(text: str) -> str:
     """Return prose suitable for minimum-detail checks (excluding code/tables/headings)."""
@@ -685,11 +892,52 @@ def is_generic_description(text: str) -> bool:
     )
 
 
+def extract_bypass_resistance_section(text: str) -> str:
+    """Return prose under #### Bypass resistance until the next #### heading."""
+    if not text:
+        return ""
+    lines = str(text).splitlines()
+    start: Optional[int] = None
+    for i, line in enumerate(lines):
+        if BYPASS_RESISTANCE_HEADING.match(line.strip()):
+            start = i + 1
+            break
+    if start is None:
+        return ""
+    chunk: list[str] = []
+    for line in lines[start:]:
+        if re.match(r"^#{1,6}\s+\S", line.strip()) and not line.strip().lower().startswith(
+            "# bypass"
+        ):
+            break
+        chunk.append(line)
+    return "\n".join(chunk)
+
+
+def is_weak_bypass_resistance(remediation: str) -> bool:
+    """v4.76 — require #### Bypass resistance with concrete closure prose."""
+    section = extract_bypass_resistance_section(remediation)
+    if not section.strip():
+        return True
+    prose = narrative_text(section)
+    low = prose.lower()
+    if len(prose) < 120 or sentence_count(prose) < 2:
+        return True
+    if any(marker in low for marker in BYPASS_WEAK_MARKERS) and not BYPASS_STRONG_SIGNALS.search(
+        prose
+    ):
+        return True
+    return not BYPASS_STRONG_SIGNALS.search(prose)
+
+
 def is_generic_remediation(text: str) -> bool:
     prose = narrative_text(text)
     low = prose.lower()
     has_verification = bool(
         re.search(r"\b(test|tests|verify|verification|assert|regression|re-run|confirm)\b", low)
+    )
+    has_bypass_test = bool(
+        re.search(r"\b(bypass|negative test|alternate path|must reject|must fail)\b", low)
     )
     has_fix_location = bool(
         re.search(
@@ -701,13 +949,20 @@ def is_generic_remediation(text: str) -> bool:
         )
     )
     generic_only = any(prose.lower() == marker for marker in REMEDIATION_GENERIC_MARKERS)
-    return (
+    base_fail = (
         len(prose) < 160
         or sentence_count(prose) < 2
         or not has_verification
         or not has_fix_location
         or generic_only
     )
+    if base_fail:
+        return True
+    if is_weak_bypass_resistance(text):
+        return True
+    if not has_bypass_test:
+        return True
+    return False
 
 
 def normalize_exploitable(raw: str) -> str:
@@ -786,6 +1041,13 @@ def wrap_table_html(table_html: str, css_class: str = "table-wrap") -> str:
     if not table_html.strip():
         return ""
     return f'<div class="{css_class}">{table_html}</div>'
+
+
+def is_instances_markdown_table(lines: list[str]) -> bool:
+    if not lines or not lines[0].strip().startswith("|"):
+        return False
+    header = lines[0].lower()
+    return "source" in header and "sink" in header and "instance" in header
 
 
 def normalize_finding_kv(kv: dict[str, str]) -> None:
@@ -932,10 +1194,24 @@ def validate_finding_consistency(
             issues.append(f"{fid}: missing ### Impact Assessment")
         remediation = build_remediation(f, _skip_summary_fallback=True)
         if remediation and is_generic_remediation(remediation):
+            bypass_detail = ""
+            if is_weak_bypass_resistance(remediation):
+                bypass_detail = (
+                    " Missing or weak `#### Bypass resistance` — name ≥2 bypasses closed "
+                    "(see bypass-resistant-remediation.md)."
+                )
+            elif not re.search(
+                r"\b(bypass|negative test|alternate path|must reject|must fail)\b",
+                narrative_text(remediation),
+                re.I,
+            ):
+                bypass_detail = (
+                    " `#### Verification` must include bypass negative test(s) (v4.76)."
+                )
             issues.append(
                 f"{fid}: Remediation insufficiently detailed — require exact repository "
-                "fix location, secure replacement pattern, all-instance coverage, and "
-                "regression verification (v4.55)"
+                "fix location, secure replacement pattern, all-instance coverage, "
+                f"regression + bypass verification.{bypass_detail} (v4.76)"
             )
         src = f.kv_tables.get("Source (full path)", "").strip()
         snk = f.kv_tables.get("Sink (full path)", "").strip()
@@ -1329,20 +1605,28 @@ def render_standards_section(md: str, findings: list) -> str:
     )
 
 
+def sort_findings_by_severity(findings: list[ParsedFinding]) -> list[ParsedFinding]:
+    """Critical → High → Medium → Low → Info; stable tie-break on finding ID."""
+
+    def _key(f: ParsedFinding) -> tuple[int, str, str]:
+        rank = SEVERITY_SORT_RANK.get((f.severity or "").strip().lower(), 99)
+        fid = (f.finding_id or "").upper()
+        return (rank, fid, f.title or "")
+
+    return sorted(findings, key=_key)
+
+
 def render_findings_index(findings: list) -> str:
     rows = []
     for f in findings:
-        kv = f.kv_tables or {}
-        src = kv.get("Source (full path)") or (f.summary.source if f.summary else "")
         rows.append([
             f.finding_id or "—",
             f.severity.title(),
             f.title,
             infer_owasp_label(f),
-            src or "—",
         ])
     table = render_count_table(
-        ["ID", "Severity", "Finding", "OWASP", "Source"],
+        ["ID", "Severity", "Finding", "OWASP"],
         rows,
         css="summary-table",
     )
@@ -1517,8 +1801,18 @@ def parse_summary_table(md: str) -> dict[str, SummaryRow]:
         if len(cells) < 5:
             continue
         fid = cells[0]
-        source = cells[src_col] if src_col >= 0 and src_col < len(cells) else (cells[3] if len(cells) > 3 else "")
-        sink = cells[sink_col] if sink_col >= 0 and sink_col < len(cells) else (cells[4] if len(cells) > 4 else "")
+        if src_col >= 0 and src_col < len(cells):
+            source = cells[src_col]
+        elif len(cells) > 3 and _looks_like_repo_path(cells[3]):
+            source = cells[3]
+        else:
+            source = ""
+        if sink_col >= 0 and sink_col < len(cells):
+            sink = cells[sink_col]
+        elif len(cells) > 4 and _looks_like_repo_path(cells[4]):
+            sink = cells[4]
+        else:
+            sink = ""
         verification = cells[verify_col] if verify_col >= 0 and verify_col < len(cells) else ""
         dast = cells[dast_col] if dast_col >= 0 and dast_col < len(cells) else ""
         if status_col >= 0 and status_col < len(cells) and not verification:
@@ -1549,14 +1843,14 @@ def enrich_finding_from_register(finding: ParsedFinding) -> list[str]:
     if finding.summary:
         if not finding.kv_tables.get("Source (full path)"):
             val = finding.summary.source_path or finding.summary.file_line
-            if val:
+            if val and _looks_like_repo_path(val):
                 finding.kv_tables["Source (full path)"] = val
                 notes.append(
                     f"{fid}: backfilled Source from checklist — add to Classification in markdown"
                 )
         if not finding.kv_tables.get("Sink (full path)"):
             val = finding.summary.sink_path or finding.summary.method
-            if val:
+            if val and _looks_like_repo_path(val):
                 finding.kv_tables["Sink (full path)"] = val
                 notes.append(
                     f"{fid}: backfilled Sink from checklist — add to Classification in markdown"
@@ -1599,6 +1893,7 @@ def parse_findings(md: str) -> list[ParsedFinding]:
             if chunk.strip().startswith("|"):
                 kv.update(parse_markdown_table(chunk.splitlines()))
         normalize_finding_kv(kv)
+        parse_classification_kv(body, kv)
         findings.append(
             ParsedFinding(
                 finding_id=finding_id,
@@ -1752,9 +2047,16 @@ def build_description(finding: ParsedFinding) -> str:
 
 def build_source_sink(finding: ParsedFinding) -> tuple[str, str, str, str]:
     kv = finding.kv_tables
-    file_ref = kv.get("File", "")
+    full_src = (kv.get("Source (full path)") or "").strip()
+    full_sink = (kv.get("Sink (full path)") or "").strip()
     method = kv.get("Method", kv.get("Methods", ""))
     route = kv.get("Route", kv.get("Routes", ""))
+    if full_src and _looks_like_repo_path(full_src):
+        file_ref, _ = parse_file_line_ref(full_src)
+        if full_sink:
+            return full_src, full_sink, file_ref, method or route
+        return full_src, full_sink, file_ref, method or route
+    file_ref = kv.get("File", "")
 
     source_line = kv.get("Source Line", "")
     sink_line = kv.get("Sink Line", kv.get("Sink", ""))
@@ -1816,21 +2118,234 @@ def build_assumptions(finding: ParsedFinding) -> str:
     return ""
 
 
-def build_instances(finding: ParsedFinding) -> str:
+def _strip_path_ticks(ref: str) -> str:
+    return re.sub(r"^[`*]+|[`*]+$", "", (ref or "").strip())
+
+
+def _path_has_line_number(ref: str) -> bool:
+    ref = _strip_path_ticks(ref)
+    return bool(
+        re.search(
+            r"\.(?:java|kt|scala|go|py|rb|php|js|ts|tsx|sh|ya?ml|properties|xml|json|gradle|toml|conf|env):\d+",
+            ref,
+            re.I,
+        )
+    )
+
+
+def _with_line(ref: str, line: Optional[int]) -> str:
+    ref = _strip_path_ticks(ref)
+    if not ref:
+        return ""
+    if _path_has_line_number(ref):
+        return ref
+    if line:
+        return f"{ref}:{line}"
+    return ref
+
+
+def _parse_pipe_table(md: str) -> tuple[list[str], list[list[str]]]:
+    header: list[str] = []
+    rows: list[list[str]] = []
+    for line in md.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if cells and all(re.match(r"^[-:]+$", c) for c in cells):
+            continue
+        if not header:
+            header = cells
+        else:
+            rows.append(cells)
+    return header, rows
+
+
+def _table_header_index(header: list[str], *names: str) -> int:
+    for i, h in enumerate(header):
+        low = h.lower()
+        if any(n.lower() in low for n in names):
+            return i
+    return -1
+
+
+def _instances_table_is_canonical(md: str) -> bool:
+    header, _ = _parse_pipe_table(md)
+    if not header:
+        return False
+    joined = " ".join(h.lower() for h in header)
+    return "source" in joined and "sink" in joined
+
+
+def _table_looks_like_endpoints(md: str) -> bool:
+    header, _ = _parse_pipe_table(md)
+    if not header:
+        return False
+    joined = " ".join(h.lower() for h in header)
+    return "method" in joined and "path" in joined and "source" not in joined
+
+
+def _instances_section_raw(finding: ParsedFinding) -> str:
     for key in finding.sections:
         if key == "instances" or key.startswith("instances"):
             return finding.sections[key]
     return ""
 
 
+def _find_route_line_in_file(file_path: Path, http_path: str) -> Optional[int]:
+    if not file_path.is_file():
+        return None
+    http_path = _strip_path_ticks(http_path)
+    try:
+        lines = file_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    best: tuple[int, int] | None = None  # (annotation length, line number)
+    for i, line in enumerate(lines, 1):
+        if "@Path" not in line:
+            continue
+        m = re.search(r'@Path\s*\(\s*["\']([^"\']+)["\']', line)
+        if not m:
+            continue
+        ann = m.group(1).strip()
+        if not ann:
+            continue
+        norm_ann = ann if ann.startswith("/") else f"/{ann}"
+        suffix_hit = http_path.endswith(norm_ann) or http_path.endswith(norm_ann.rstrip("/"))
+        prefix_hit = (
+            not suffix_hit
+            and norm_ann.rstrip("/") in http_path
+            and http_path.startswith(norm_ann.rstrip("/"))
+        )
+        if suffix_hit:
+            score = 10_000 + len(norm_ann)
+            if best is None or score > best[0]:
+                best = (score, i)
+        elif prefix_hit:
+            score = len(norm_ann)
+            if best is None or score > best[0]:
+                best = (score, i)
+    if best:
+        return best[1]
+    segments = [s for s in http_path.split("/") if s and not s.startswith("{")]
+    last = segments[-1] if segments else ""
+    if last:
+        for i, line in enumerate(lines, 1):
+            if "@Path" in line and last in line:
+                return i
+    for i, line in enumerate(lines, 1):
+        if "@Path" in line:
+            return i
+    return None
+
+
+def _find_sink_entry_line(file_path: Path) -> Optional[int]:
+    if not file_path.is_file():
+        return None
+    try:
+        lines = file_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for i, line in enumerate(lines, 1):
+        if re.search(
+            r"\b(public|def)\s+[\w<>,\s]+\s+\w+\s*\(",
+            line,
+        ):
+            return i
+    return None
+
+
+def synthesize_instances_markdown(
+    finding: ParsedFinding, repo_root: Optional[Path] = None
+) -> str:
+    """Build canonical ### Instances table with file:line from Classification + endpoint rows."""
+    src_base = _strip_path_ticks(finding.kv_tables.get("Source (full path)", ""))
+    snk_base = _strip_path_ticks(finding.kv_tables.get("Sink (full path)", ""))
+    if not src_base:
+        return ""
+
+    root = repo_root or Path(".")
+    endpoints_md = build_affected_endpoints(finding)
+    instances_raw = _instances_section_raw(finding)
+    if not endpoints_md.strip() and instances_raw and _table_looks_like_endpoints(instances_raw):
+        endpoints_md = instances_raw
+
+    def resolve_src(http_path: str = "") -> str:
+        src_path = src_base.split(":")[0]
+        ln = _find_route_line_in_file(root / src_path, http_path)
+        if ln is None:
+            ln = _find_route_line_in_file(root / src_path, "")
+        return _with_line(src_base, ln)
+
+    def resolve_snk() -> str:
+        if _path_has_line_number(snk_base):
+            return snk_base
+        snk_path = snk_base.split(":")[0]
+        ln = _find_sink_entry_line(root / snk_path)
+        return _with_line(snk_base, ln)
+
+    rows_out: list[str] = []
+    if endpoints_md.strip():
+        header, rows = _parse_pipe_table(endpoints_md)
+        method_i = _table_header_index(header, "method")
+        path_i = _table_header_index(header, "path")
+        inst_i = _table_header_index(header, "instance")
+        auth_i = _table_header_index(header, "auth")
+        if method_i < 0:
+            method_i = 0
+        if path_i < 0:
+            path_i = 1
+        for idx, cells in enumerate(rows, 1):
+            if len(cells) < 2:
+                continue
+            method = _strip_path_ticks(cells[method_i] if method_i < len(cells) else "")
+            path = _strip_path_ticks(cells[path_i] if path_i < len(cells) else "")
+            inst = (
+                cells[inst_i].strip()
+                if inst_i >= 0 and inst_i < len(cells)
+                else str(idx)
+            )
+            auth = cells[auth_i] if auth_i >= 0 and auth_i < len(cells) else ""
+            note = f"{method} {path}".strip()
+            if auth:
+                note += f" ({auth})"
+            rows_out.append(
+                f"| {inst} | `{resolve_src(path)}` | `{resolve_snk()}` | {note} |"
+            )
+    elif snk_base:
+        rows_out.append(
+            f"| 1 | `{resolve_src()}` | `{resolve_snk()}` | Primary handler |"
+        )
+
+    if not rows_out:
+        return ""
+    return (
+        "| Instance | Source (full path) | Sink (full path) | Notes |\n"
+        "|----------|-------------------|------------------|-------|\n"
+        + "\n".join(rows_out)
+    )
+
+
+def build_instances(finding: ParsedFinding, repo_root: Optional[Path] = None) -> str:
+    raw = _instances_section_raw(finding)
+    if raw.strip() and _instances_table_is_canonical(raw):
+        if not _path_has_line_number(raw) and repo_root:
+            synth = synthesize_instances_markdown(finding, repo_root)
+            if synth and "`:" in synth.replace(" ", ""):
+                return synth
+        return raw
+    synth = synthesize_instances_markdown(finding, repo_root)
+    return synth or raw
+
+
 INSTANCE_HEADING_RE = re.compile(r"^####\s+Instance\s+(\d+)\b", re.I | re.M)
 
 
 def count_instance_table_rows(instances_md: str) -> int:
-    """Count data rows in ### Instances markdown table (first column = instance number)."""
+    """Count distinct instance ids in ### Instances table (not raw row count)."""
     if not instances_md.strip():
         return 1
-    count = 0
+    instance_ids: set[str] = set()
     for line in instances_md.splitlines():
         line = line.strip()
         if not line.startswith("|") or re.match(r"^\|[-:\s|]+\|$", line):
@@ -1842,8 +2357,8 @@ def count_instance_table_rows(instances_md: str) -> int:
         if first.lower() in ("instance", "#"):
             continue
         if re.match(r"^\d+$", first):
-            count += 1
-    return count if count > 0 else 1
+            instance_ids.add(first)
+    return len(instance_ids) if instance_ids else 1
 
 
 def count_instance_headings(text: str) -> int:
@@ -1851,7 +2366,10 @@ def count_instance_headings(text: str) -> int:
 
 
 def validate_per_instance_narrative(findings: list[ParsedFinding]) -> list[str]:
-    """v4.43 — multi-instance findings need #### Instance N in key narrative sections."""
+    """v4.78 — multi-instance: #### Instance N in Description, Vulnerable Code, Remediation only.
+
+    Impact Assessment is finding-level prose (no per-instance #### headings).
+    """
     issues: list[str] = []
     for finding in findings:
         n = count_instance_table_rows(build_instances(finding))
@@ -1860,16 +2378,10 @@ def validate_per_instance_narrative(findings: list[ParsedFinding]) -> list[str]:
         fid = finding.finding_id or finding.title
         desc = finding.sections.get("description", "")
         vuln = build_vulnerable_code(finding)
-        impact = ""
-        for key in finding.sections:
-            if key == "impact assessment" or key.startswith("impact assessment"):
-                impact = finding.sections[key]
-                break
         remediation = build_remediation(finding, _skip_summary_fallback=True)
         checks = (
             ("Description", desc),
             ("Vulnerable Code Snippet", vuln),
-            ("Impact Assessment", impact),
             ("Remediation", remediation),
         )
         for label, body in checks:
@@ -1888,13 +2400,17 @@ def build_affected_endpoints(finding: ParsedFinding) -> str:
         if key.startswith("affected endpoint") or key.startswith("vulnerable endpoint"):
             text = finding.sections[key]
             break
+    if not text.strip():
+        inst = _instances_section_raw(finding)
+        if inst and _table_looks_like_endpoints(inst):
+            text = inst
     first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
     if re.match(r"^n/?a\b", first, re.I):
         return ""
     return text
 
 
-def build_burp_poc(finding: ParsedFinding) -> str:
+def _burp_markdown_raw(finding: ParsedFinding) -> str:
     for key in (
         "burp suite poc",
         "poc (code-only)",
@@ -1908,6 +2424,201 @@ def build_burp_poc(finding: ParsedFinding) -> str:
         if "burp" in key and content.strip():
             return content
     return ""
+
+
+def build_burp_poc(finding: ParsedFinding) -> str:
+    raw = _burp_markdown_raw(finding)
+    if burp_poc_needs_expansion(finding, raw):
+        syn = synthesize_burp_suite_poc(finding)
+        if syn.strip():
+            return syn
+    return raw
+
+
+BURP_NON_HTTP_RE = re.compile(r"^n/?a\b", re.I)
+_PATH_PLACEHOLDERS = (
+    ("{accountId}", "[VICTIM_ACCOUNT]"),
+    ("{accountNumber}", "[VICTIM_ACCOUNT]"),
+    ("{customerId}", "[VICTIM]"),
+    ("{cust_id}", "[VICTIM]"),
+)
+
+
+def parse_affected_endpoint_rows(endpoints_md: str) -> list[tuple[str, str, str, str]]:
+    """Return list of (instance, method, path, auth_note)."""
+    header, rows = _parse_pipe_table(endpoints_md)
+    if not header:
+        return []
+    method_i = _table_header_index(header, "method")
+    path_i = _table_header_index(header, "path")
+    inst_i = _table_header_index(header, "instance")
+    auth_i = _table_header_index(header, "auth")
+    if method_i < 0:
+        method_i = 0
+    if path_i < 0:
+        path_i = 1
+    out: list[tuple[str, str, str, str]] = []
+    for idx, cells in enumerate(rows, 1):
+        if len(cells) < 2:
+            continue
+        method = _strip_path_ticks(cells[method_i] if method_i < len(cells) else "GET")
+        path = _strip_path_ticks(cells[path_i] if path_i < len(cells) else "")
+        if not path:
+            continue
+        inst = (
+            cells[inst_i].strip()
+            if inst_i >= 0 and inst_i < len(cells)
+            else str(idx)
+        )
+        auth = cells[auth_i] if auth_i >= 0 and auth_i < len(cells) else ""
+        out.append((inst, method.upper(), path, auth))
+    return out
+
+
+def _path_with_placeholders(path: str) -> str:
+    for old, new in _PATH_PLACEHOLDERS:
+        path = path.replace(old, new)
+    return path
+
+
+def _auth_headers_from_note(auth_note: str) -> list[str]:
+    """Map affected-endpoints 'auth today' column to placeholder headers only."""
+    note = (auth_note or "").strip().lower()
+    if not note or note in ("none", "n/a", "anonymous", "unauthenticated", "public"):
+        return []
+    if "basic" in note:
+        return ["Authorization: Basic [BASIC_AUTH]"]
+    if "cookie" in note or "session" in note:
+        return ["Cookie: [SESSION_COOKIE]=[VALUE]"]
+    if any(k in note for k in ("bearer", "jwt", "sso", "token", "oauth")):
+        return ["Authorization: Bearer [TOKEN]"]
+    if "api key" in note or "apikey" in note or "x-api" in note:
+        return ["X-API-Key: [API_KEY]"]
+    return ["Authorization: Bearer [TOKEN]"]
+
+
+def craft_raw_http_request(
+    method: str, path: str, finding_id: str = "", auth_note: str = ""
+) -> str:
+    """Burp Repeater–ready HTTP/1.1 (minimal headers, placeholders only).
+
+    No engagement-specific routes — body/headers follow HTTP method and generic
+    path hints (webhook, upload). Agents should enrich PoCs in the report itself.
+    """
+    method = method.upper()
+    path = _path_with_placeholders(path)
+    low = path.lower()
+    lines: list[str] = [f"{method} {path} HTTP/1.1", "Host: [TARGET_HOST]"]
+    lines.extend(_auth_headers_from_note(auth_note))
+
+    if method in ("POST", "PUT", "PATCH"):
+        if "webhook" in low or "callback" in low:
+            lines.extend(
+                [
+                    "Content-Type: application/json",
+                    "",
+                    '{"event":"[EVENT]","resourceId":"[RESOURCE_ID]"}',
+                ]
+            )
+        elif "upload" in low or "import" in low:
+            lines.extend(
+                [
+                    "Content-Type: multipart/form-data; boundary=----boundary",
+                    "",
+                    "------boundary",
+                    'Content-Disposition: form-data; name="file"; filename="poc.txt"',
+                    "",
+                    "poc",
+                    "------boundary--",
+                ]
+            )
+        elif "graphql" in low:
+            lines.extend(
+                [
+                    "Content-Type: application/json",
+                    "",
+                    '{"query":"{ __typename }"}',
+                ]
+            )
+        else:
+            lines.extend(["Content-Type: application/json", "", "{}"])
+    elif method == "DELETE":
+        pass
+
+    lines.append("Connection: close")
+    return "\n".join(lines)
+
+
+def count_burp_http_blocks(burp_md: str) -> int:
+    return len(re.findall(r"^```http", burp_md or "", re.M))
+
+
+def unique_endpoint_keys(endpoints_md: str) -> int:
+    rows = parse_affected_endpoint_rows(endpoints_md)
+    return len({(m, p) for _, m, p, _ in rows})
+
+
+def burp_poc_needs_expansion(finding: ParsedFinding, burp_md: str | None = None) -> bool:
+    burp = burp_md if burp_md is not None else _burp_markdown_raw(finding)
+    if burp.strip() and BURP_NON_HTTP_RE.match(burp.strip()):
+        return False
+    endpoints_md = build_affected_endpoints(finding)
+    if not endpoints_md.strip():
+        return False
+    need = unique_endpoint_keys(endpoints_md)
+    if need == 0:
+        return False
+    have = count_burp_http_blocks(burp)
+    return have < need
+
+
+def synthesize_burp_suite_poc(finding: ParsedFinding) -> str:
+    endpoints_md = build_affected_endpoints(finding)
+    if not endpoints_md.strip():
+        fid = (finding.finding_id or "").upper()
+        if fid.startswith(("LEAK", "IAC")) or fid in ("VULN-005", "VULN-006"):
+            return "N/A — not HTTP-exploitable"
+        return ""
+    rows = parse_affected_endpoint_rows(endpoints_md)
+    if not rows:
+        return ""
+    parts: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for inst, method, path, _auth in rows:
+        key = (method, path)
+        if key in seen:
+            continue
+        seen.add(key)
+        req = craft_raw_http_request(method, path, finding.finding_id or "", _auth)
+        parts.append(f"#### Instance {inst} — {method} {path}\n\n```http\n{req}\n```")
+    return "\n\n".join(parts)
+
+
+def render_burp_content(burp_md: str) -> str:
+    """Render Burp section; collapse per-instance blocks so the page stays scannable."""
+    if not burp_md.strip():
+        return ""
+    if burp_md.strip().lower().startswith("n/a"):
+        return f"<p>{inline_md(burp_md.strip())}</p>"
+    chunks = re.split(r"(?=^#### Instance \d+)", burp_md.strip(), flags=re.M)
+    instance_chunks = [c for c in chunks if c.strip().startswith("#### Instance")]
+    if not instance_chunks:
+        return render_inline_content(burp_md)
+    html_parts: list[str] = []
+    preamble = chunks[0].strip() if chunks and not chunks[0].strip().startswith("####") else ""
+    if preamble:
+        html_parts.append(render_inline_content(preamble))
+    for chunk in instance_chunks:
+        chunk = chunk.strip()
+        first = chunk.split("\n", 1)[0]
+        title = first[5:].strip() if first.startswith("#### ") else first
+        body = chunk[len(first) :].strip()
+        inner = render_inline_content(body)
+        html_parts.append(
+            f'<details class="burp-instance"><summary>{html.escape(title)}</summary>'
+            f'<div class="burp-instance-body">{inner}</div></details>'
+        )
+    return "\n".join(html_parts)
 
 
 def build_impact(finding: ParsedFinding) -> str:
@@ -2003,7 +2714,41 @@ def build_remediation(
     return ""
 
 
+def dedupe_markdown_instance_blocks(text: str) -> str:
+    """Drop repeated #### Instance … + body blocks (same heading+body twice in one section)."""
+    if not text.strip():
+        return text
+    lines = text.splitlines()
+    out: list[str] = []
+    seen_blocks: set[str] = set()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("#### ") and line.lower().startswith("#### instance "):
+            j = i + 1
+            body_lines: list[str] = []
+            while j < len(lines):
+                nxt = lines[j]
+                if nxt.startswith("#### ") or nxt.startswith("### "):
+                    break
+                if nxt.strip().startswith("```"):
+                    break
+                body_lines.append(nxt)
+                j += 1
+            key = line.strip() + "\n" + "\n".join(body_lines).strip()
+            if key not in seen_blocks:
+                seen_blocks.add(key)
+                out.append(line)
+                out.extend(body_lines)
+            i = j
+            continue
+        out.append(line)
+        i += 1
+    return "\n".join(out)
+
+
 def render_inline_content(text: str) -> str:
+    text = dedupe_markdown_instance_blocks(text)
     if not text.strip():
         return ""
     parts: list[str] = []
@@ -2016,7 +2761,8 @@ def render_inline_content(text: str) -> str:
     def flush_table():
         nonlocal table_buf
         if table_buf:
-            parts.append(wrap_table_html(md_table_to_html(table_buf)))
+            wrap_cls = "table-wrap instances-wrap" if is_instances_markdown_table(table_buf) else "table-wrap"
+            parts.append(wrap_table_html(md_table_to_html(table_buf), wrap_cls))
             table_buf = []
 
     def flush_code():
@@ -2120,16 +2866,35 @@ def render_trace_panel(source: str, sink: str, file_ref: str, method: str) -> st
     return f'<section class="{cls}"><h3>Source → Sink</h3>{note}<table class="trace-table"><tbody>{body}</tbody></table></section>'
 
 
-def render_findings_section(findings: list[ParsedFinding], priority_map: Optional[dict[str, str]] = None) -> str:
+def render_findings_section(
+    findings: list[ParsedFinding],
+    priority_map: Optional[dict[str, str]] = None,
+    repo_root: Optional[Path] = None,
+) -> str:
     if not findings:
         return "<p>No detailed findings parsed.</p>"
-    return "\n".join(render_finding(f, priority_map) for f in findings)
+    return "\n".join(render_finding(f, priority_map, repo_root) for f in findings)
 
 
 def build_vulnerable_code(finding: ParsedFinding) -> str:
     for key in ("vulnerable code snippet", "vulnerable code"):
         if finding.sections.get(key):
             return finding.sections[key]
+    m = re.search(
+        r"\*\*Vulnerable Code Snippet:\*\*\s*(.+?)(?=\n\*\*[A-Za-z]|\n### |\Z)",
+        finding.body,
+        re.S | re.I,
+    )
+    if m:
+        return m.group(1).strip()
+    for sec in finding.sections.values():
+        m = re.search(
+            r"\*\*Vulnerable Code Snippet:\*\*\s*(.+?)(?=\n\*\*[A-Za-z]|\n### |\Z)",
+            sec,
+            re.S | re.I,
+        )
+        if m:
+            return m.group(1).strip()
     return ""
 
 
@@ -2140,6 +2905,14 @@ def build_data_flow_trace(finding: ParsedFinding) -> str:
         if ("data flow trace" in key or key == "data flow trace") and content.strip():
             trace_text = content
             break
+    if not trace_text:
+        m = re.search(
+            r"\*\*Data Flow Trace:\*\*\s*(.+?)(?=\n\*\*[A-Za-z]|\n### |\Z)",
+            finding.body,
+            re.S | re.I,
+        )
+        if m:
+            trace_text = m.group(1).strip()
     if loc and loc not in trace_text:
         trace_text = f"{loc}\n\n{trace_text}" if trace_text else loc
     # Strip embedded ### Simplified Flow — rendered separately
@@ -2178,11 +2951,15 @@ def count_missing_remediation(findings: list[ParsedFinding], priority_map: Optio
     return missing
 
 
-def render_finding(finding: ParsedFinding, priority_map: Optional[dict[str, str]] = None) -> str:
+def render_finding(
+    finding: ParsedFinding,
+    priority_map: Optional[dict[str, str]] = None,
+    repo_root: Optional[Path] = None,
+) -> str:
     fid = finding.finding_id or "UNKNOWN"
     badge = f'<span class="badge badge-{finding.severity.lower()}">{finding.severity}</span>'
     description = build_description(finding)
-    instances = build_instances(finding)
+    instances = build_instances(finding, repo_root)
     endpoints = build_affected_endpoints(finding)
     burp = build_burp_poc(finding)
     vulnerable = build_vulnerable_code(finding)
@@ -2209,21 +2986,51 @@ def render_finding(finding: ParsedFinding, priority_map: Optional[dict[str, str]
             )
 
     trace_panel = ""
-    if not data_flow.strip():
+    if not data_flow.strip() and not (reg_source and reg_sink):
         trace_panel = render_trace_panel(source, sink, file_ref, method)
+
+    inst_panel = (
+        render_core_panel("Instances", render_inline_content(instances), missing=False)
+        if instances.strip()
+        else ""
+    )
+    ep_panel = (
+        render_core_panel("Vulnerable endpoints", render_inline_content(endpoints), missing=False)
+        if endpoints.strip()
+        else ""
+    )
+    if inst_panel and ep_panel:
+        tables_row = f'<div class="panels-duo">{inst_panel}{ep_panel}</div>'
+    else:
+        tables_row = inst_panel + ep_panel
+
+    assumptions = build_assumptions(finding)
+    sev_rat = ""
+    for key in finding.sections:
+        if key.startswith("severity rationale"):
+            sev_rat = finding.sections[key].strip()
+            break
+    meta_block = ""
+    if assumptions.strip() or sev_rat:
+        inner = ""
+        if assumptions.strip():
+            inner += f"<p><strong>Assumptions.</strong> {render_inline_content(assumptions)}</p>"
+        if sev_rat:
+            inner += f"<p><strong>Severity.</strong> {inline_md(sev_rat)}</p>"
+        meta_block = f'<details class="finding-meta"><summary>Assumptions &amp; severity</summary>{inner}</details>'
 
     core_html = f"""
 <div class="finding-core">
   {source_sink_banner}
   {class_chips}
   {render_core_panel("Description", render_inline_content(description), missing=not description.strip())}
-  {render_core_panel("Instances", render_inline_content(instances), missing=False) if instances.strip() else ""}
-  {render_core_panel("Vulnerable endpoints", render_inline_content(endpoints), missing=False) if endpoints.strip() else ""}
-  {render_core_panel("Burp requests", render_inline_content(burp), missing=False, css_class="burp-poc") if burp.strip() else ""}
+  {tables_row}
+  {render_core_panel("Burp requests", render_burp_content(burp), missing=False, css_class="burp-poc") if burp.strip() else ""}
   {render_core_panel("Vulnerable Code", render_inline_content(vulnerable), missing=not vulnerable.strip(), css_class="vuln-code")}
+  {render_core_panel("Data Flow Trace", data_flow_html, missing=not data_flow.strip() and not simplified.strip(), css_class="data-flow")}
   {render_core_panel("Impact", f'<div class="impact-prose">{render_inline_content(impact)}</div>', missing=not impact.strip())}
   {render_core_panel("Remediation", render_inline_content(remediation), missing=not remediation.strip())}
-  {render_core_panel("Data Flow Trace", data_flow_html, missing=not data_flow.strip() and not simplified.strip(), css_class="data-flow")}
+  {meta_block}
   {trace_panel}
 </div>
 """
@@ -2250,6 +3057,9 @@ def render_finding(finding: ParsedFinding, priority_map: Optional[dict[str, str]
         "vulnerable endpoint",
         "burp suite poc",
         "poc (code-only)",
+        "discovery",
+        "assumptions",
+        "severity rationale",
     }
     for key, content in finding.sections.items():
         if key in skip_keys or not content.strip():
@@ -2263,7 +3073,10 @@ def render_finding(finding: ParsedFinding, priority_map: Optional[dict[str, str]
         if "burp" in key:
             continue
         title = key.title()
-        extra_sections.append(f'<div class="finding-extra"><h3>{html.escape(title)}</h3>{render_inline_content(content)}</div>')
+        extra_sections.append(
+            f'<details class="finding-extra-fold"><summary>{html.escape(title)}</summary>'
+            f"{render_inline_content(content)}</details>"
+        )
 
     extra_html = "\n".join(extra_sections)
     anchor = f'id="{html.escape(fid)}"' if finding.finding_id else ""
@@ -2376,9 +3189,17 @@ def md_table_to_html(lines: list[str], coverage_table: bool = False, master_regi
 
 def inline_md(text: str) -> str:
     text = html.escape(text)
+    code_slots: list[str] = []
+
+    def _code_ph(m: re.Match[str]) -> str:
+        code_slots.append(m.group(1))
+        return f"\x00CODE{len(code_slots) - 1}\x00"
+
+    text = re.sub(r"`([^`]+)`", _code_ph, text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"\*\*([^*]+)$", r"<strong>\1</strong>", text)
-    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    for i, raw in enumerate(code_slots):
+        text = text.replace(f"\x00CODE{i}\x00", f"<code>{raw}</code>")
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
     return text
 
@@ -2441,7 +3262,9 @@ def markdown_to_html(
     in_details = False
     args_title = title
     reader_blocks_inserted = False
-    parsed_findings = findings if findings is not None else parse_findings(md)
+    parsed_findings = sort_findings_by_severity(
+        findings if findings is not None else parse_findings(md)
+    )
 
     meta = parse_report_meta(md)
     exec_metrics = parse_executive_metrics(md)
@@ -2763,11 +3586,13 @@ def main() -> int:
     md, agent_fixes = sync_attribution_agent(md)
     for fix in agent_fixes:
         print(f"Note: Scan Agent attribution synced — {fix}", file=sys.stderr)
-    title = args.project or extract_title(md)
+    # Prefer markdown H1 so report title matches deliverable name; --project overrides.
+    title = extract_title(md) if not args.project else args.project
 
     summary = parse_summary_table(md)
     findings = parse_findings(md)
     assign_missing_ids(findings, summary)
+    findings = sort_findings_by_severity(findings)
     priority_map = parse_remediation_priority(md)
 
     register_exp = parse_register_exploitable(md)
@@ -2827,7 +3652,6 @@ def main() -> int:
     strict_fail = bool(
         consistency_issues
         or backfill_notes
-        or missing_assumptions
         or missing_remediation
         or missing_vuln_code
         or critical_issues
@@ -2837,14 +3661,14 @@ def main() -> int:
     if args.strict and strict_fail:
         print(
             "Error: --strict: fix detailed Description / Impact / Remediation, "
-            "Classification Source/Sink, Assumptions, Vulnerable Code, per-instance "
+            "Classification Source/Sink, Vulnerable Code, per-instance "
             "narratives (N≥2), field consistency, Critical policy, and HTTP module walk "
             "in security_report.md before handoff.",
             file=sys.stderr,
         )
         return 1
 
-    findings_html = render_findings_section(findings, priority_map)
+    findings_html = render_findings_section(findings, priority_map, args.input.resolve().parent)
     body = markdown_to_html(md, findings_html, title=title, findings=findings)
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 

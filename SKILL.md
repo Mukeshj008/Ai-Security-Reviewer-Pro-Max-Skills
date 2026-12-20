@@ -3,23 +3,43 @@ name: ai-security-reviewer
 description: >-
   Agent-native security code review (SAST + IaC + logic abuse, Burp/curl DAST) for any
   language: 16 language packs × 35 vulnerability classes, G0–G5 false-positive gates,
-  IDOR/business-logic/async flow walks, secrets, mobile, CI. Mandatory AI Validate–style
+  mandatory autonomous reasoning (hypothesis-driven hunting beyond checklists),
+  IDOR/business-logic/async flow walks, trust-boundary fraud (payment manipulation,
+  response-oracle OTP bypass), secrets, mobile, CI. Mandatory AI Validate–style
   precision pass (per call site, stored-taint before FP) so false positives land in Appendix A only.
+  Remediations must be bypass-resistant (enforcement-layer fixes, named bypass closures, negative tests) — v4.76.
   Single agent only — no parallel workers. Read every must_read file, tests included, via
   next_read_batch.py (full text, many files per call).
   Never skip a file. Never ask the user to type continue.
+  No user-facing output until 100% coverage: no chat findings, no *_security_report.* files,
+  no stopping for the user — see references/no-partial-handoff.md until check_coverage_gate.py exits 0.
   Severity from route exposure; v4.54 Medium default for missing auth on internal/webhook/cron; quantum/HNDL/PQC findings out of scope (v4.56).
   First-party code only — no dependency/CVE (SCA) mode.
-  Do not declare scan complete until production files, configs, and HTTP modules are covered
-  (check_coverage_gate.py). Never ask the user to type continue.
+  Do not declare scan complete until production files, configs, HTTP modules, G9 lanes, G10 reasoning,
+  and G11 finding recall (full HTTP route inventory + sensitive verdicts) are covered (check_coverage_gate.py).
+  Never ask the user to type continue.
   Use when the user asks for a security review, SAST, vulnerability scan, or pentest-style
   code audit.
 ---
 
 # AI Security Reviewer
 
-**Version 4.59.0** — **Single agent only.** Read every path in `must_read_files`, tests included. Speed is `scripts/next_read_batch.py`: one call prints the next unread files **in full** (about 120KB). Look at every file in that output, run `--ack`, then the next batch, in this same session, until it prints `BATCH_EMPTY`. **Do not open files one at a time. Do not skip tests. Never ask the user to say continue.** **Do not say “scan complete” until `check_coverage_gate.py` exits 0.** The gate diffs `.security-review/files-read.log` against every inventory path. No shard workers. History: `CHANGELOG.md`.
+**Version 4.83.0** — **Single agent only.** Read every path in `must_read_files`, tests included. **Use autonomous reasoning** (`references/autonomous-reasoning.md`) in addition to packs and checklists — hypotheses must still pass G0–G5. Speed is `scripts/next_read_batch.py`: one call prints the next unread files **in full** (about 120KB). Look at every file in that output, run `--ack`, then the next batch, in this same session, until it prints `BATCH_EMPTY`. **Do not open files one at a time. Do not skip tests. Never ask the user to say continue.** **Do not say “scan complete” until `check_coverage_gate.py` exits 0.** The gate diffs `.security-review/files-read.log` against every inventory path. No shard workers. History: `CHANGELOG.md`.
 
+## No output until 100% coverage (v4.72 — non-negotiable)
+
+Read **`references/no-partial-handoff.md`** before any user-visible text or report file.
+
+Until `check_coverage_gate.py` exits **0**:
+
+1. **Do not stop** to wait for the user; the next action is always another batch or adjudication on read files.
+2. **Do not publish** findings, PoCs, Executive Summary, or “delta / critical-only” summaries **in chat**.
+3. **Do not create** `<repo>_security_report.md`, `.html`, `_gap_analysis.md`, or `_delta.md` (ledger → `.security-review/` only).
+4. **Do not end the turn** with a partial report. If the platform forces a new turn, use **only** the one-line progress heartbeat defined in `no-partial-handoff.md`.
+
+After gate **PASS**: write the full report once, set `Review status: complete`, then deliver **both** markdown and HTML in a single handoff.
+
+`stop and ship partial` applies **only** when the user explicitly asks; it is never `complete` and never the default.
 
 ## Quick start — load references by phase (token-efficient)
 
@@ -39,24 +59,30 @@ The portal only passes the mode name. Load each lane’s audits once, adjudicate
 **Phase A — explore & find (read before opening code):**
 
 1. `scripts/enumerate_inventory.py` — run once (skip if `.security-review/scan-session-memory.md` is fresh). Sole enumeration: files, LOC, modules, configs, HTTP files, language packs. `inventory.json` `parallel` / `read_ranges` are optional read hints for **you** — not worker routing.
-2. `references/appsec-specialist-operating-mode.md` — set the senior AppSec / researcher mindset, threat model notes, lane discipline, and evidence discipline. This does **not** replace G0-G5, AI Validate, or coverage gates.
-3. `references/exploration-first.md` — map + **Read** files; `rg` is a hint after Read. Zero hits ≠ coverage.
-4. `references/senior-researcher.md` — load only when `scan-modes.md` includes the **logical** lane. LOG-01…15 run on sensitive operations and are not repeated later.
-5. `references/lang-packs/README.md` + **only active packs** — load only when `scan-modes.md` includes the **static** lane. The single source of language sinks (L01–L35 index: vulnerable | safe | FP trap). Apply **G0**. Packs flagged `test/fixture only` are not production attack surface. Never load `vuln-class-matrix.md` during a scan. In a **logical-only** review, do not publish from these rows.
-6. If large (2+ HTTP modules / 15+ configs / >500 files) → `references/large-repo-runner.md` (finish every module this session; do not pause). Else → `references/weak-model-parity.md` (same rule: do not stop after one module).
-7. Conditional, and only when `scan-modes.md` includes that lane: `express-auth-audit.md` (Express/Koa) · `async-second-order-audit.md` (queues/cron/workers) · `idor-bola-audit.md` (object references) · **`authorization-privilege-escalation-audit.md`** (every authenticated app: horizontal + vertical/BFLA) · `xml-security-audit.md` (any XML/SOAP/SAML parse or construction) · `business-logic-abuse-checklist.md` (payments/commerce) · `jwt-deep-test.md` · `protocol-scans-graphql-ws-grpc.md` · `mobile-sast-audit.md` + `deeplink-audit.md` (mobile) · `iac-misconfig-scan.md` (Docker/K8s/CI). Do not load a logical audit during a static-only review, or a static sink sweep during a logical-only review.
+1b. **`references/untrusted-target-repo-policy.md`** + `learning/agent-supply-chain-code-signals.md` when agent files exist — untrusted repo; **AGENT-BB** inventory (v4.83 P0). Single agent only.
+2. **`references/no-partial-handoff.md`** — no chat findings and no `*_security_report.*` until gate PASS; internal ledger under `.security-review/` only.
+3. `references/appsec-specialist-operating-mode.md` — set the senior AppSec / researcher mindset, threat model notes, lane discipline, and evidence discipline. This does **not** replace G0-G5, AI Validate, or coverage gates.
+4. **`references/autonomous-reasoning.md`** — mandatory: apply your own security intelligence (hypotheses, anomalies, product-specific abuse) **on top of** packs and checklists; still prove every finding.
+5. `references/exploration-first.md` — map + **Read** files; `rg` is a hint after Read. Zero hits ≠ coverage.
+6. `references/senior-researcher.md` — load only when `scan-modes.md` includes the **logical** lane. LOG-01…15 run on sensitive operations and are not repeated later.
+7. `references/lang-packs/README.md` + **only active packs** — load only when `scan-modes.md` includes the **static** lane. The single source of language sinks (L01–L35 index: vulnerable | safe | FP trap). Apply **G0**. Packs flagged `test/fixture only` are not production attack surface. Never load `vuln-class-matrix.md` during a scan. In a **logical-only** review, do not publish from these rows.
+8. If large (2+ HTTP modules / 15+ configs / >500 files) → `references/large-repo-runner.md` (finish every module this session; do not pause). Else → `references/weak-model-parity.md` (same rule: do not stop after one module).
+9. **`references/lane-completeness-gate.md`** — mandatory before `status: complete`: archetype brief, BFLA matrix, egress/log lens, credential surface, trust/fail-open, crypto/session, module parity, structural ledger categories (`application-archetype-brief.md` + linked refs). Enforced by **`check_coverage_gate.py` G9**.
+9b. **`references/reasoning-completeness-gate.md`** — mandatory **G10** (model-agnostic depth): codebase synthesis, integration trust map, hypothesis backlog closure, attack chains, autonomous investigation queue (`codebase-synthesis-brief.md` · `integration-trust-map.md` · `hypothesis-backlog-protocol.md` · `business-logic-threat-scenarios.md` when BL pack applies · `hypothesis-seeds-by-archetype.md` · `attack-chain-protocol.md` · `autonomous-investigation-protocol.md`). Artifacts live under `.security-review/`.
+9c. **`references/finding-recall-gate.md`** — mandatory **G11** **after `BATCH_EMPTY`**: complete HTTP route inventory, sensitive-route verdicts (finding / Appendix A / Residual per route), fail-open callback sweep, ops-script sweep, candidate-ledger closure — **dedup must not drop routes** (`finding-instances.md`). Optional starter: `scripts/build_http_route_inventory.py`.
+10. Conditional, and only when `scan-modes.md` includes that lane: **`trust-boundary-fraud-audit.md`** (logical/both — payment manipulation, response-oracle OTP/auth bypass, client trust / fraud on every walk) · `express-auth-audit.md` (Express/Koa) · `async-second-order-audit.md` (queues/cron/workers) · `idor-bola-audit.md` (object references) · **`authorization-privilege-escalation-audit.md`** (every authenticated app: horizontal + vertical/BFLA) · **`data-exfiltration-log-sink-audit.md`** · **`trust-integrity-failopen-audit.md`** · **`credential-surface-inventory.md`** · **`module-parity-walk.md`** (multi-module) · `xml-security-audit.md` (any XML/SOAP/SAML parse or construction) · `business-logic-abuse-checklist.md` + **`business-logic-security-pack.md`** (payments/workflows, confirmed-impact rules) · `auth-flow-audit.md` (incl. response-oracle A9) · `cloud-storage-baas-audit.md` · `jwt-deep-test.md` · `protocol-scans-graphql-ws-grpc.md` · `mobile-sast-audit.md` + `deeplink-audit.md` (mobile) · `iac-misconfig-scan.md` (Docker/K8s/CI). Do not load a logical audit during a static-only review, or a static sink sweep during a logical-only review.
 
-**Phase B — adjudicate (read when the first candidate needs a verdict):** `ai-validate-precision-pass.md` (commit TP/FP per call site; stored-taint before FP; **no FP in Detailed Findings**) · `manual-code-review.md` (G0–G5) · `effective-controls-catalogue.md` (G3/G4 evidence) · `precision-false-positive-adjudication.md` (SSRF/LDAP/IDOR/unauth/fail-open) · `finding-confidence-validation.md` · `severity-calibration.md` (LEAK never Critical) · `finding-instances.md`.
+**Phase B — adjudicate (read when the first candidate needs a verdict):** `ai-validate-precision-pass.md` (**Detailed Findings = Firm/Confirmed TP only**) · **`bypass-resistant-remediation.md`** (every promoted finding) · `manual-code-review.md` (G0–G5) · `effective-controls-catalogue.md` (G3/G4 evidence) · `precision-false-positive-adjudication.md` (all class gates, including BL/LIFE/RATE/HYGIENE/RECON) · `finding-confidence-validation.md` · `severity-calibration.md` · `finding-instances.md` · **`report-finding-completeness.md`** + **`per-instance-narrative.md`**. Hardening, Tentative, and unproven issues go to Appendix A or Residual, never Detailed Findings.
 
 **Phase C — DAST (only if HTTP findings exist):** `dast-verification-flow.md` (Burp PoC always; curl only with user permission).
 
-**Phase D — report (only after coverage gate):** `coverage-complete-gate.md` · `check_coverage_gate.py` · `report-output-spec.md` · `finding-templates.md` · `report-naming-convention.md` · `standards-coverage-map.md` (Residual Register).
+**Phase D — report (only after coverage gate):** `no-partial-handoff.md` · `coverage-complete-gate.md` · `check_coverage_gate.py` · **`report-quality-gate.md`** · `check_report_quality_gate.py` · `normalize_report_quality.py` · `report-output-spec.md` · `finding-templates.md` · `report-naming-convention.md` · `standards-coverage-map.md` (Residual Register).
 
 ## Scan complete gate (mandatory — v4.50)
 
 **Production coverage must be 100%** before you tell the user the scan is finished or set `Review status: complete`.
 
-1. Read **`references/coverage-complete-gate.md`** — forbidden phrases, G1–G7 checklist, no P0-only handoff.
+1. Read **`references/coverage-complete-gate.md`** — forbidden phrases, G1–G10 checklist (G9 lenses + G10 reasoning), no P0-only handoff.
 2. Coverage is `.security-review/files-read.log` written by `next_read_batch.py --ack`. Do not bump a counter instead of logging the path.
 3. Run **`scripts/check_coverage_gate.py`** from the repo root. **Exit 0 required** before:
    - saying “scan complete” / “review complete” / “audit complete” in chat;
@@ -84,15 +110,19 @@ severity calibration (Impact × Exploitability × Exposure × Complexity) →
 DAST/curl where reachable → adjudication → residual register → strict report
 ```
 
-**Candidate ledger rule:** every plausible candidate ends as `Finding`, `Tentative`, or `Appendix A` with a named reason. Nothing silently disappears.
+**Candidate ledger rule:** every plausible candidate ends as a **Firm/Confirmed Finding**, **Appendix A**, or **Residual** with a named reason. Tentative/NMR may exist internally while tracing but never ships in Detailed Findings. Nothing silently disappears.
+
+**G11 recall rule (v4.77):** Merging findings is allowed; **omitting sensitive routes is not**. Every sensitive HTTP method in `http-route-inventory.md` must appear in a Detailed Finding instance, Appendix A, or Residual — see `finding-recall-gate.md`.
 
 **Tool wording:** prefer `Glob`/`find` + `Read`. Use `rg` as a hint after you have opened configs and route files. Do not rely on skill scan scripts. Do not treat a 109-check `rg` pass as the review.
+
+**Reasoning wording:** use **`autonomous-reasoning.md`** while you read — form and test hypotheses from architecture, naming, and trust boundaries. Checklists prove breadth; your analysis finds repo-specific gaps. Unproven ideas stay in the candidate ledger, not Detailed Findings.
 
 ## Scope & honesty statement (read first)
 
 No reviewer — human or AI — can guarantee it catches **every** vulnerability known to the world: it is undecidable in general, business-logic/design flaws need domain context, and **third-party dependency CVEs are out of scope** (use a dedicated composition scanner). This skill instead guarantees two achievable things:
 
-1. **Completeness of consideration** — every class in the active lane (`scan-modes.md`) is examined. Classes in a lane that was not selected are `N/A — other scan lane not selected` in the Completeness register.
+1. **Completeness of consideration** — every class in the active lane (`scan-modes.md`) is examined, plus **G9 lane lenses** and **G10 reasoning artifacts** (synthesis, trust map, hypothesis closure, attack chains, investigation depth) when applicable. Classes in a lane that was not selected are `N/A — other scan lane not selected` in the Completeness register.
 2. **No silent misses** — anything not verifiable in the current mode/environment is explicitly published in the **Completeness & Residual Risk Register**, not dropped.
 
 Do **not** claim "zero vulnerabilities" or that no bugs remain in the universe. **Do** claim **inventory coverage 100%** only when `check_coverage_gate.py` passes (`files-read.log` contains every `must_read_files` path). Until then, run the next batch. Do not stop to ask the user to continue. For anything not assessable (SCA/CVE, live DAST declined), use the **Residual Risk Register** — never silent PASS.
@@ -129,7 +159,7 @@ Do **not** claim "zero vulnerabilities" or that no bugs remain in the universe. 
 
 ### Scripts (no subagents)
 
-- **No skill scripts for analysis** — explore with `Read` / `Glob`; hint `rg` only. Allowed helpers: `enumerate_inventory.py`, `derive_report_name.py`, `check_coverage_gate.py`, `generate_html_report.py`, `check_lang_packs.py`.
+- **No skill scripts for analysis** — explore with `Read` / `Glob`; hint `rg` only. Allowed helpers: `enumerate_inventory.py`, `derive_report_name.py`, `check_coverage_gate.py`, `check_report_quality_gate.py`, `normalize_report_quality.py`, `generate_html_report.py`, `check_lang_packs.py`, `build_http_route_inventory.py` (G11 starter only).
 - **No subagents** — do not use the Task tool, explore agents, or shard workers. You own inventory, reads, AUTH, flows, REACH-ADJ-01, G0–G5, route-exposure severity, and the report. On a large repo, keep walking the next module in this same session (`large-repo-runner.md`). A file with `read_ranges` in the inventory is a reading plan for you, not a worker assignment.
 - **No dependency/CVE tools** — see **Out of scope** above.
 
@@ -137,10 +167,12 @@ Do **not** claim "zero vulnerabilities" or that no bugs remain in the universe. 
 
 | Phase | File | When / purpose |
 |-------|------|----------------|
+| A | `no-partial-handoff.md` | Always, before Phase A — no chat/disk handoff until `check_coverage_gate.py` exits 0 |
 | A | `scan-modes.md` | Always, before Phase A — static, logical, or both. One walk, one lane per call site |
 | A | `scanner-static.md` | Static lane — conventional SAST publication |
 | A | `scanner-blind-spots.md` | Logical lane (`logical` / `scanner_gaps`) |
 | A | `appsec-specialist-operating-mode.md` | Always — senior AppSec/researcher mindset, threat model notes, lane discipline, evidence discipline |
+| A | `autonomous-reasoning.md` | Always — hypothesis-driven hunting beyond packs/checklists; G0–G5 unchanged |
 | A | `exploration-first.md` | Always — map + Read; patterns are hints |
 | A | `senior-researcher.md` | Logical lane — LOG-01…15. In both, do not re-file a lang-pack sink as a researcher finding |
 | A | `lang-packs/README.md` + active `lang-packs/<pack>.md` | Static lane — the **only** language sink source (L01–L35 index). `vuln-class-matrix.md` = human reference, never load in a scan |
@@ -148,9 +180,15 @@ Do **not** claim "zero vulnerabilities" or that no bugs remain in the universe. 
 | A | `weak-model-parity.md` | Small model — AUTH after config Read |
 | A | `scan-session-memory.md` | Large repo / likely compact — resume, do not re-scan |
 | A | `multi-profile-config-audit.md` | Multi-profile configs — read EVERY profile (this **is** the config read; do it once) |
+| A | `lane-completeness-gate.md` · `application-archetype-brief.md` | Mandatory lens closure (G9) before `status: complete` |
+| A | `reasoning-completeness-gate.md` · `codebase-synthesis-brief.md` · `integration-trust-map.md` · `hypothesis-backlog-protocol.md` · `hypothesis-seeds-by-archetype.md` · `attack-chain-protocol.md` · `autonomous-investigation-protocol.md` | Mandatory depth closure (G10) — any model; artifacts in `.security-review/` |
+| A | `credential-surface-inventory.md` | CI/bootstrap/compose + YAML secret table (every scan) |
+| A | `data-exfiltration-log-sink-audit.md` | Logical/both — tokens/bodies/secrets in logs & JSON responses |
+| A | `trust-integrity-failopen-audit.md` | verify* stubs, S2S secret gap, catch→ACCEPT wrappers |
+| A | `module-parity-walk.md` | When 2+ modules — integrations/common not skipped |
 | A | `per-method-auth-audit.md` (+ `express-auth-audit.md` for Express, `route_auth_audit.md` for route tables) | Logical lane — the **one** AUTH walk — one row per HTTP method. Static lane only records handler-local missing auth |
 | A | `async-second-order-audit.md` | Logical lane — queues, cron, workers, Lambda/Spark, stored filters |
-| A | `idor-bola-audit.md` · `authorization-privilege-escalation-audit.md` · `business-logic-abuse-checklist.md` · `jwt-deep-test.md` · `protocol-scans-graphql-ws-grpc.md` | Logical lane — object references · horizontal/vertical privilege (BOLA/BFLA) · commerce/payments · JWT · GraphQL/WS/gRPC |
+| A | `trust-boundary-fraud-audit.md` · `idor-bola-audit.md` · `authorization-privilege-escalation-audit.md` · `business-logic-abuse-checklist.md` · `business-logic-security-pack.md` · `business-logic-threat-scenarios.md` (BL pack trigger) · `jwt-deep-test.md` · `protocol-scans-graphql-ws-grpc.md` | Logical lane — PAY/RESP/FRAUD · BOLA/BFLA · BUS / BL pack · BL-SCEN → backlog · JWT · GraphQL/WS/gRPC |
 | A | `xml-security-audit.md` | Static lane for an unprotected parser; logical lane only for a bypass of a hardened parser. Run once |
 | A | `mobile-sast-audit.md` + `mobile-sast-manifest.md` · `deeplink-audit.md` | Manifest flag in one entry is static; correlation with a handler is logical |
 | A | `iac-misconfig-scan.md` · `secrets-patterns.md` · `secret-type-labels.md` · `git-history-secrets-scan.md` | Single-file rule or standalone secret is static; multi-file correlation is logical |
@@ -158,22 +196,24 @@ Do **not** claim "zero vulnerabilities" or that no bugs remain in the universe. 
 | A (hint) | `additional_vulns.md` | SAST-EXT-01…07 (smuggling, JNDI, session fixation, ReDoS/zip-bomb) — classes not in packs |
 | A (hint) | `patterns.md`, `sast_scan_manifest.md`, `injection-deep-scan.md`, `extended-category-scans.md` | Legacy cross-language catalogs: **only** for files whose language has no active pack. Never run them on a file a pack covers |
 | B | `ai-validate-precision-pass.md` | TP/FP per site; stored-taint; exploitability alignment; FP never in Detailed Findings |
+| B | `bypass-resistant-remediation.md` | Mandatory `#### Bypass resistance` + bypass negative tests in every Detailed Finding |
 | B | `manual-code-review.md` | G0–G5 gates, taint, forbidden exclusion reasons |
 | B | `effective-controls-catalogue.md` | G3/G4 evidence before excluding anything |
-| B | `precision-false-positive-adjudication.md` | SSRF/LDAP/INJ/DESER, IDOR-ADJ-01, AUTH-ADJ-02/03/04, EXPLOIT-ADJ-01 |
+| B | `precision-false-positive-adjudication.md` | Class gates including BL/LIFE/RATE/HYGIENE/RECON no-noise adjudication |
 | B | `finding-confidence-validation.md` | Two-stage validation, confidence, fail-open ledger |
 | B | `severity-calibration.md` · `quantum-crypto-out-of-scope.md` · `risk-score-rubric.md` | Four-factor severity (LEAK never Critical) · quantum/HNDL excluded · executive risk score |
 | B | `finding-instances.md` | Same root cause → one ID with instances |
 | C | `dast-verification-flow.md` · `burp_poc_templates.md` · `burp-host-discovery.md` · `curl-dast-fallback.md` | Burp PoC always; curl only with user permission; never localhost |
-| D | `report-output-spec.md` · `finding-templates.md` · `per-instance-narrative.md` · `report-naming-convention.md` | Report sections, finding format, per-instance Description/Impact/Remediation/code, `<repo>_security_report.*` |
-| D | `coverage-complete-gate.md` | **Before** “scan complete” or final HTML — G1–G7 + forbidden phrases |
+| D | `report-output-spec.md` · `finding-templates.md` · `per-instance-narrative.md` · `report-naming-convention.md` | Report sections, finding format, per-instance Description/Remediation/code (Impact finding-level), `<repo>_security_report.*` |
+| D | `finding-recall-gate.md` | **After BATCH_EMPTY** — G11 route inventory + sensitive verdicts before report |
+| D | `coverage-complete-gate.md` | **Before** “scan complete” or final HTML — G1–G11 + forbidden phrases |
 | D | `standards-coverage-map.md` | OWASP/CWE/ASVS/LLM sweep + Completeness & Residual Risk Register |
 | D | `report-findings-verification-register.md` · `scan-attestation-summary.md` · `baseline-delta-report.md` | Checklist · attestation · delta vs prior report |
-| — | `dependency-install-policy.md` | Missing python3/curl/rg |
-| Skip | `sca-dependency-audit.md`, `osv-sca-scan.md`, `maven-sca-scan.md`, `sbom-export.md`, `kev-prioritization.md`, `cve-exploitability.md`, `container-image-scan.md` | **Deprecated (v4.46)** — SCA removed from skill; do not load |
-| Skip | `parallel-shard-review.md`, `agent-execution.md`, `model-proof-operating-contract.md`, `multi-module-enumeration.md`, `scan-scope-metrics.md`, `vulnerability-coverage-overview.md`, `report-coverage-matrix.md` | Deprecated or superseded — do not load |
+| Skip | `parallel-shard-review.md`, `agent-execution.md`, `model-proof-operating-contract.md`, `multi-module-enumeration.md`, `scan-scope-metrics.md`, `vulnerability-coverage-overview.md` | Deprecated or superseded — do not load |
 
-**Internal only (never required in user report):** full `report-coverage-matrix.md`, `platform-coverage-checklist.md`. Legacy Appendix E/G/I in markdown still OK — HTML suppresses.
+**Deleted (v4.65 — SCA removed completely):** `dependency-install-policy.md`, `sca-dependency-audit.md`, `osv-sca-scan.md`, `maven-sca-scan.md`, `sbom-export.md`, `kev-prioritization.md`, `cve-exploitability.md`, `container-image-scan.md`, `report-coverage-matrix.md`, `scripts/run_cve_iac_scan.sh`. Any instruction to load them is void.
+
+**Internal only (never required in user report):** `coverage-checklist.md` (94 checks), `platform-coverage-checklist.md`. Legacy Appendix E/G/I in markdown still OK — HTML suppresses.
 
 ### Burp MCP / DAST (mandatory — v4.23)
 
@@ -228,7 +268,9 @@ Add a **Confidence** column to the Security Verification Checklist.
 
 ## Security researcher layer (logical lane only — beyond static checks)
 
-The **109-check matrix is a hint list, not the scanner.** When `scan-modes.md` includes the logical lane, follow **`senior-researcher.md`** for product abuse, ordering bugs, and cross-file logic flaws. Static defects that match a language-pack row stay in the static lane and are not re-filed here.
+The **109-check matrix is a hint list, not the scanner.** When `scan-modes.md` includes the logical lane, follow **`senior-researcher.md`** for product abuse, ordering bugs, and cross-file logic flaws — and **`autonomous-reasoning.md`** for issues no row names. Static defects that match a language-pack row stay in the static lane and are not re-filed here.
+
+In **static** or **both** mode, the same autonomous pass applies: packs cover common sinks; **your** judgment still hunts non-catalog defects in the files you read.
 
 ### When to use
 
@@ -299,11 +341,23 @@ See **`report-output-spec.md`** — unchanged from v4.14.
 2. Mode             → large ? large-repo-runner.md (same session, every module) : single pass.
 3. Configs/secrets  → Read EVERY config/profile/.env/vault/pem ONCE (multi-profile-config-audit.md rules).
                       LEAK candidates to ledger.
-4. Context brief    → framework, middleware order, auth mechanism, parsers, template/ORM facts (≤40 lines).
+4. Context brief    → application-archetype-brief.md (≤40 lines in memory); set lane archetype_brief: complete.
+4c. Synthesis       → codebase-synthesis-brief.md → `.security-review/codebase-synthesis.md`; seed hypothesis-backlog from hypothesis-seeds-by-archetype.md (≥3 rows); when BL pack applies → `business-logic-threat-scenarios.md` → `.security-review/business-logic-scenarios.md` (≥3 `BL-SCEN-*` linked to backlog); G10 codebase_synthesis + hypothesis_backlog in progress.
+4b. Credential surf → credential-surface-inventory.md for every config/CI path in inventory; lane credential_surface_inventory: complete.
 5. AUTH walk (once) → only if the logical lane is active: per-method table for every route
                       (per-method-auth-audit.md; express-auth-audit.md for Express; route_auth_audit.md rules).
+                      Write `.security-review/bfla-route-matrix.md` when sensitive controllers exist; set bfla_route_matrix: complete or na.
                       Static-only mode records handler-local missing auth from the route table and does not run
                       the full effective-route walk.
+5b. Egress / log    → logical/both: data-exfiltration-log-sink-audit.md (logging pipeline + DTO over-disclosure).
+5c. Trust / fail-open → trust-integrity-failopen-audit.md when S2S, integrations, or verify* sites exist (else na).
+5d. Crypto / session → jwt-deep-test.md + cookie/JDBC TLS Read when archetype triggers (else na).
+5e. Module parity   → module-parity-walk.md when inventory has 2+ code modules (else na).
+5f. Ledger categories → autonomous-reasoning.md § Structural category closure — close BFLA, egress, credential, trust rows.
+5g. Trust map       → integration-trust-map.md after module parity; G10 integration_trust_map complete or na.
+5h. Investigation   → autonomous-investigation-protocol.md — close queued hypotheses (≥4 hop traces); update hypothesis-backlog.md.
+5i. Finding recall  → finding-recall-gate.md (G11): after BATCH_EMPTY, http-route-inventory + sensitive-route-verdicts;
+                      fail-open/callback/script sweeps; close candidate-ledger; merged findings list every sensitive route in Instances.
 6. Flow walk        → only if the logical lane is active. Every sensitive operation end-to-end
                       (route → middleware → handler → model → queue/cron/webhook): IDOR/BOLA + vertical/BFLA
                       privilege matrix, workflow skip, money/amount trust, mass assignment,
@@ -317,13 +371,14 @@ See **`report-output-spec.md`** — unchanged from v4.14.
 9. Adjudicate       → per call site: G0–G5, precision ADJ rules (including XSS/XXE/XML/IDOR/PRIV),
                       ai-validate-precision-pass (TP/FP);
                       FP → Appendix A only; TP → confidence + severity + instances. Ledger closes:
-                      Finding / Tentative / Appendix A (with ADJ/gate reason for every FP).
-10. Architect       → security-architect.md Top 3 (+ attack chains) from findings already validated.
+                      Firm/Confirmed Finding / Appendix A / Residual (with ADJ/gate reason for every FP).
+10. Architect       → security-architect.md Top 3; attack-chain-protocol.md → `.security-review/attack-chains.md` → report § Attack Chain Analysis; G10 attack_chains complete or na.
+10b. Reasoning gate → all G10 memory fields complete/na; artifacts non-empty; hypothesis backlog has zero open/tracing rows.
 11. DAST            → write the Burp PoC once per HTTP finding; Burp MCP if present; curl only if the user
                       approves; never localhost.
-12. Report          → only if check_coverage_gate.py exits 0: standards sweep →
-                      <repo>_security_report.md (Review status: complete) →
-                      generate_html_report.py --strict. Else: progress snapshot in_progress only.
+12. Report          → only if check_coverage_gate.py exits 0 (G1–G11): standards sweep →
+                      <repo>_security_report.md (Review status: complete; Scan Attestation G9 + G10) →
+                      generate_html_report.py --strict. No report file or chat handoff before step 12 (no-partial-handoff.md).
 ```
 
 **Never in sequence:** OSV, `npm audit`, KEV, CVE reachability, container image CVE scan, SBOM — SCA removed v4.46.
@@ -341,14 +396,14 @@ Required sections: **Classification** (Source/Sink), **Description**, **`### Ins
 Every `VULN-*`, `AUTH-*`, `IAC-*`, and `LEAK-*` Detailed Finding must be independently actionable:
 
 - **`### Description` — 3–6 issue-specific sentences.** Name the attacker/actor, exact entry point and attacker-controlled value (or missing-auth route), missing/ineffective control, source→sink behavior, exploit result, and material preconditions. Do not restate the title or use category boilerplate.
-- **`### Impact Assessment` — 2–5 issue-specific sentences.** Name the exact data, account, tenant, operation, infrastructure resource, or business workflow harmed. State confidentiality/integrity/availability/business consequences only when applicable. Do not write only “High impact,” “RCE,” or a generic CIA table.
-- **`### Remediation` — repository-specific implementation plan.** Identify the file/component and control to change, show or describe the secure replacement pattern, address all affected instances, and include a regression-test or verification step. Add defense in depth separately; “validate input,” “add authentication,” “use encryption,” or “upgrade” alone is invalid.
+- **`### Impact Assessment` — 2–5 issue-specific sentences (finding-level, not per-instance).** Name the combined harm across all instances (data, accounts, tenants, operations, infrastructure, business workflow). Do **not** use `#### Instance N` under Impact; instance detail stays in Description/Vulnerable Code. Do not write only “High impact,” “RCE,” or a generic CIA table.
+- **`### Remediation` — bypass-resistant implementation plan** (`bypass-resistant-remediation.md`). Subsections: **`#### Recommended fix`**, **`#### Bypass resistance`** (≥2 named bypasses closed at the enforcement point), **`#### Verification`** (regression + bypass negative tests), optional **`#### Defense in depth`**. “Validate input,” “add authentication,” or client-only checks alone are invalid.
 - **No shared boilerplate.** Text must explain this finding even if read without its title or checklist row. Do not copy the same paragraph across unrelated findings.
-- **Multi-instance findings:** provide `#### Instance N` narratives under Description, Impact, and Remediation (plus Vulnerable Code) as required by `per-instance-narrative.md`.
+- **Multi-instance findings:** provide `#### Instance N` under Description, Vulnerable Code, and Remediation — **not** under Impact (`per-instance-narrative.md` v4.78).
 
 `generate_html_report.py --strict` must reject missing or generic Description, Impact, or Remediation before final handoff. Full quality rules: `finding-templates.md`, `report-impact-assessment.md`, and `report-finding-completeness.md`.
 
-**Multi-instance (N ≥ 2):** under Description, Vulnerable Code, Impact, and Remediation, use **`#### Instance N`** (and optional **`#### Shared root cause` / `#### Shared fix`**) with path-specific prose and verbatim snippets — **`per-instance-narrative.md`**. `--strict` HTML export enforces instance heading counts.
+**Multi-instance (N ≥ 2):** under Description, Vulnerable Code, and Remediation, use **`#### Instance N`** (optional **`#### Shared root cause` / `#### Shared fix`**) — **`per-instance-narrative.md`**. Impact stays one holistic section. `--strict` HTML export enforces instance heading counts in Description, Vulnerable Code, and Remediation only.
 
 **Title:** root cause + component, not a single-path nickname when several routes share the cause (`finding-templates.md` v4.35.3).
 
@@ -360,7 +415,7 @@ Templates: **`finding-templates.md`**, **`report-vulnerable-code-dataflow.md`**,
 
 **Discovery tag (mandatory in checklist):** `Checklist` or `Researcher` — researcher findings are first-class; same format and verification bar.
 
-**Confidence (mandatory per finding):** `Confirmed` / `Firm` / `Tentative` per `finding-confidence-validation.md`.
+**Confidence (mandatory per Detailed Finding):** `Confirmed` or `Firm` only. Tentative/NMR stays internal or in Appendix A/Residual.
 
 ---
 
@@ -401,9 +456,9 @@ python3 ~/.cursor/skills/ai-security-reviewer/scripts/generate_html_report.py "$
 
 Override the derived slug with `--project "Your Name"` when the user has supplied an explicit project label. Never write to the bare `security_report.md` / `security_report.html` filenames.
 
-`--strict` fails on: missing Source/Sink, field inconsistencies, register backfill, missing **Assumptions** or **Remediation** per finding.
+`--strict` fails on: missing Source/Sink, field inconsistencies, register backfill, missing **Remediation** / Vulnerable Code / per-instance narratives (N≥2). Missing **Assumptions** warns only; HTML omits Discovery, Assumptions, and Severity Rationale per finding (`report-output-spec.md` v4.79).
 
-Deliver **both** `.md` and `.html` using the derived `<repo>_*` filenames **only when the coverage gate passes**. Partial progress: draft markdown OK with `Review status: in_progress`; do **not** present as finished.
+Deliver **both** `.md` and `.html` using the derived `<repo>_*` filenames **only when the coverage gate passes**. Do **not** write `*_security_report.*` while the gate is open (no `in_progress` drafts in the repo root). User-visible handoff is **one** message after gate PASS.
 
 ---
 
@@ -427,6 +482,10 @@ Optional: `/graphify .`
 **You own the full report.** Do not delegate reads to subagents.
 
 ---
+
+## Learning corpus (bug-bounty + internet → code review, v1.1)
+
+~**125** labeled patterns (`AUTH-BB`, `PAY-BB`, `OAUTH-BB`, `SSRF-BB`, `HOST-BB`, `API-BB`, `CRIT-BB`, `H-BB`, `BB-RX`) under **`learning/`** — OAuth PKCE downgrade, redirect_uri, Host reset poisoning, redirect-hop SSRF, API version drift, CI inject, prior authZ/payment seeds. **Mandatory** on logical/both when inventory has HTTP: **`references/learning-corpus-integration.md`** + **`learning/bb-master-catalog.md`**. Does not replace G0–G5 or full file read.
 
 ## Extended references
 

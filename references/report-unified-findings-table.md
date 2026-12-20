@@ -46,7 +46,7 @@ OWASP/SANS may appear in **Detailed Findings** Classification blocks — not req
 ```bash
 MD="${MD:-$(python3 ~/.cursor/skills/ai-security-reviewer/scripts/derive_report_name.py)_security_report.md}"
 rg -c '^## \[(CRITICAL|HIGH|MEDIUM|LOW)\]' "$MD"   # findings
-rg -c '^\| (VULN|AUTH|IAC|LEAK|SCA)-' "$MD"       # checklist rows (approx; SCA only in explicit mode)
+rg -c '^\| (VULN|AUTH|IAC|LEAK)-' "$MD"          # checklist rows (approx)
 ```
 
 HTML export with `--strict` fails on missing Classification Source/Sink.

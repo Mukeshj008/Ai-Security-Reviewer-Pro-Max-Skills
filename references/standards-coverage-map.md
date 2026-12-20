@@ -2,7 +2,7 @@
 
 **Purpose:** Guarantee that **no known vulnerability class is left unconsidered**, and that **anything code-only mode cannot verify is explicitly registered** — never silently missed.
 
-This is the **completeness backbone** of the skill. The 109-check matrix is *implementation*; this file is the *coverage contract* against authoritative 2025/2026 taxonomies.
+This is the **completeness backbone** of the skill. The 94-check matrix is *implementation*; this file is the *coverage contract* against authoritative 2025/2026 taxonomies.
 
 > **Honest scope:** No reviewer (human or AI) can guarantee zero missed vulnerabilities — it is undecidable in the general case, and business-logic/design flaws require domain context. The goal here is **completeness of consideration** (every known class is examined) and **transparency of gaps** (every un-verifiable area is registered), not an impossible "zero-miss" claim.
 
@@ -23,9 +23,12 @@ First read `scan-modes.md`. Sweep only the active lane(s). A class that belongs 
 
 | ID | Category | Primary coverage | Notes |
 |----|----------|------------------|-------|
-| A01 | Broken Access Control | `route_auth_audit.md`, `idor-bola-audit.md`, researcher pass | Core strength |
+| A01 | Broken Access Control | `route_auth_audit.md`, `idor-bola-audit.md`, **`spa-bff-surface-audit.md`** (client API/BOLA), researcher pass | SPA-only: BFF authz = Residual unless client surface walked |
 | A02 | Cryptographic Failures | `secrets-patterns.md`, SAST-OG-07/16, crypto review, **`mobile-sast-audit.md`** (weak crypto / plaintext device storage) | Weak hash/cipher/IV, hardcoded keys |
+| A03 | Injection | Active `lang-packs/*.md` L01–L08 (SQL/cmd/SSTI/XSS), `xml-security-audit.md`, `injection-deep-scan.md` **only** when no lang pack | XSS/DOM: `frontend-browser.md`, SAST-EXT-12 sanitizer asymmetry; **no in-repo SQL** → N/A with evidence |
+| A04 | Insecure Design | `security-architect.md` Top 3, `deeplink-audit.md`, `iframe-postmessage-audit.md`, `llm-ai-security-audit.md`, trust-boundary notes in `scanner-blind-spots.md` | Design flaws need attacker story; publish only when Firm/Confirmed |
 | A05 | Security Misconfiguration | `iac-misconfig-scan.md`, config review, CORS/filter review, **mobile ATS/cleartext/exported IPC** | Source/config only; mobile when present |
+| A06 | Vulnerable and Outdated Components | **Out of scope (SCA/CVE)** — never mark Covered | Always **Residual — not in skill scope** unless user adds a separate SCA engagement |
 | A07 | Identification & Auth Failures | `jwt-deep-test.md`, auth interceptor review, session checks, **`deeplink-audit.md`**, **mobile exported login bypass** | |
 | A08 | Software & Data Integrity Failures | Deserialization (SAST-OG-15), **JNDI/Log4Shell SAST-EXT-03 (CWE-917)**, **CI-01 workflow injection**, **SIG-01/SIG-02 signature verification**, update integrity | Library-side gadgets = Residual |
 | A09 | Security Logging & Monitoring Failures | `frontend-stacktrace-leaks.md`, log review (ASVS V16) | Often Manual |
@@ -58,11 +61,11 @@ First read `scan-modes.md`. Sweep only the active lane(s). A class that belongs 
 | CWE-787 / 125 / 119 | Memory OOB write/read/bounds | **N/A for JVM/Node/managed** — register if native C/C++/Rust present |
 | CWE-89 | SQL Injection | SAST-OG-25, SAST-INJ-* |
 | CWE-352 | CSRF | SAST-OG-05 |
-| CWE-22 | Path Traversal | SAST-OG-24 |
+| CWE-22 | Path Traversal | SAST-OG-24 + **SAST-EXT-13** `file-upload-path-traversal-audit.md` |
 | CWE-78 / 77 | OS / Command Injection | SAST-OG-03, SAST-INJ-CMD |
 | CWE-416 / 476 / 190 | Use-after-free / NULL deref / Integer overflow | **N/A for managed runtimes** — register for native |
 | CWE-862 / 863 / 306 | Missing / Incorrect Authorization, Missing Auth for Critical Function | `route_auth_audit.md`, researcher pass |
-| CWE-434 | Unrestricted File Upload | `extended-category-scans.md` + ASVS V5 |
+| CWE-434 | Unrestricted File Upload | **SAST-EXT-13** `file-upload-path-traversal-audit.md` + ASVS V5 |
 | CWE-94 | Code Injection | SAST-OG-02, SAST-INJ-RCE |
 | CWE-20 | Improper Input Validation | ASVS V1/V2 review |
 | CWE-287 / 269 | Improper Authentication / Privilege Mgmt | auth + role review |
@@ -84,7 +87,17 @@ First read `scan-modes.md`. Sweep only the active lane(s). A class that belongs 
 | CWE-501 | Trust Boundary Violation (request→session) | SAST-EXT-01, `additional_vulns.md` §2 |
 | CWE-384 | Session Fixation | SAST-EXT-04, `additional_vulns.md` §5 |
 | CWE-209 | Information Exposure via Error/Stack Trace | SAST-LEAK-*, `additional_vulns.md` §1 |
-| CWE-524 | Web Cache Poisoning / Deception | **Manual/Researcher** — unkeyed input reflected via cache; no static ID (register if CDN/proxy caching present) |
+| CWE-524 | Web Cache Poisoning / Deception | **SAST-EXT-08**, `cache-poisoning-audit.md` (cache configs + unkeyed reflected input, code-detectable) |
+| CWE-749 | Exposed Dangerous Method (JS bridge) | **SAST-EXT-09**, `jsbridge-audit.md` (`dsbridge`/`addJavascriptInterface` without validation) |
+| CWE-367 | Race Condition (TOCTOU) | **SAST-EXT-10** heuristic, `senior-researcher.md` LOG-07 + check-then-act `rg` |
+| CWE-915 | Mass Assignment | **SAST-EXT-11** heuristic, lang-pack sinks (`Object.assign(entity, req.body)` without allowlist) |
+| CWE-22/23/36/59/409/434 | Path traversal, Zip Slip, symlink, archive bomb, upload | **SAST-EXT-13**, `file-upload-path-traversal-audit.md` (U1–U12 upload checklist, bypass table, CSPT, image/doc processors) |
+| CWE-640/203/204/208/620/308 | Reset poisoning, token lifecycle, enumeration, timing compare, identity change, MFA bypass | **SAST-EXT-14**, `auth-flow-audit.md` |
+| CWE-639/732/285 (storage) | Pre-signed URLs, public ACL, Firebase rules, Supabase RLS | **SAST-EXT-15**, `cloud-storage-baas-audit.md` |
+| CWE-1236/93/150/235 + SSRF/LFI via renderer | CSV injection, email header injection, HTML→PDF/headless, LaTeX, HPP | **SAST-EXT-16**, `output-generation-injection-audit.md` |
+| CWE-1021 | Clickjacking | `frontend-browser.md` § Clickjacking |
+| — | Electron renderer / IPC | `frontend-browser.md` § Electron |
+| — | GraphQL alias/batch brute force | **SAST-PROTO-GL-05**, `protocol-scans-graphql-ws-grpc.md` |
 
 ---
 
@@ -114,7 +127,7 @@ Walk each chapter; treat as a checklist of *control areas* that must each get a 
 
 ---
 
-## 5. OWASP Top 10 for LLM Applications — 2025 (run only if the target is an LLM/GenAI app)
+## 5. OWASP Top 10 for LLM Applications — 2025 (run only if the target is an LLM/GenAI app — `llm-ai-security-audit.md`)
 
 | ID | Category | When to apply |
 |----|----------|---------------|
@@ -133,7 +146,26 @@ If the target is **not** an LLM app, mark this whole section **N/A** in the regi
 
 ---
 
-## 6. Completeness & Residual Risk Register (MANDATORY report section)
+## 6. OWASP Top 10 for Business Logic Abuse — 2025 (`business-logic-security-pack.md`, logical lane)
+
+| ID | Category | Mapped skill coverage |
+|----|----------|-----------------------|
+| BLA1 | Action Limit Overrun | `BUS-11`, `BUS-13`, `BL-OPS-63`, `BL-RES-44` |
+| BLA2 | Concurrent Workflow Order Bypass | `LOG-05`, `LOG-07`, `BL-SM-15`, `BL-SM-19` |
+| BLA3 | Object State Manipulation | `LOG-04`, `BL-DAT-57`, `BL-SM-13` |
+| BLA4 | Malicious Logic Loop | `BL-OPS-65`, `BL-REW-31` (circular referral / recursive graph) |
+| BLA5 | Artifact Lifetime Exploitation | `auth-flow-audit.md` A2/A8, `BL-RES-43`, `BL-LIFE-24/30` |
+| BLA6 | Missing Transition Validation | `BUS-08`, `BL-SM-12`, `BL-SM-13`, `BL-SM-16` |
+| BLA7 | Resource Quota Violation | `BUS-13`, `BL-RES-44`, `BL-OPS-63/68` |
+| BLA8 | Internal State Disclosure | `auth-flow-audit.md` A6, `LOG-11` |
+| BLA9 | Broken Access Control | `LOG-01/02/03`, `BL-SM-18`, `BL-LIFE-21/23/26` |
+| BLA10 | Shadow Function Abuse | `LOG-14/15`, `BUS-10` |
+
+If the repo has no server/workflow logic (e.g. static marketing site), mark BLA **N/A** in the register; in `static`-only mode, mark **N/A — other scan lane not selected**.
+
+---
+
+## 7. Completeness & Residual Risk Register (MANDATORY report section)
 
 Publish this in `security_report.md` (after Scan Attestation Summary). It is how the skill proves it did not **silently** miss anything.
 
@@ -156,7 +188,7 @@ Publish this in `security_report.md` (after Scan Attestation Summary). It is how
 
 ### Rules
 
-- **Every** authoritative section above (1–5) must produce at least a summary verdict in the register — no taxonomy may be omitted.
+- **Every** authoritative section above (1–6) must produce at least a summary verdict in the register — no taxonomy may be omitted.
 - Use **Residual — not assessed** (not "PASS") whenever a class is out of the current mode/scope (e.g., dependency CVEs in code-only mode). Calling an unassessed area "PASS" is a reporting defect.
 - If the target stack makes a class impossible (managed-memory runtime vs CWE-787), mark **N/A** with the reason.
 - Reconcile: register sections ↔ Scan Attestation Summary counts ↔ Detailed Findings IDs.

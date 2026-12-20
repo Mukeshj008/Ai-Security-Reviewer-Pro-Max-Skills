@@ -62,6 +62,8 @@ TLS: `TrustAllStrategy`, `NoopHostnameVerifier`, custom `X509TrustManager` with 
 
 ## Path / file / upload
 
+> Every hit here → run `../file-upload-path-traversal-audit.md` (bypass table §1.3, U1–U12, archives, image/doc processors). Note `Paths.get(base).resolve(abs)` returns `abs`. CSV (POI/OpenCSV)/PDF/email/query-concat sinks → `../output-generation-injection-audit.md`.
+
 | Vulnerable | Safe | FP trap |
 |-----------|------|---------|
 | `new File(base, user)`, `Paths.get(base, user)`, `Path.resolve(user)` then read/write | `base.resolve(user).normalize().startsWith(base)` (after `toRealPath` for symlinks) | `normalize()` without `startsWith` check is not a fix |
@@ -195,7 +197,7 @@ rg -n "@QueryMapping|@MutationMapping|GraphQL|@MessageMapping|WebSocketHandler|@
 | L29 | check-then-act on balances without `@Lock(PESSIMISTIC_WRITE)`/`@Version`; `@Transactional` self-invocation (proxy bypass → no transaction); non-thread-safe singletons (`SimpleDateFormat`, mutable fields in `@Service`) | locking, atomic UPDATE, immutable beans | |
 | L30 | `double` for money, `Integer.parseInt` overflow, negative quantities, client totals trusted | `BigDecimal`, `Math.addExact`, server recompute | |
 | L31 | JNI (`native`, `System.loadLibrary` → `c-cpp.md`), `sun.misc.Unsafe`, `ByteBuffer.allocateDirect` misuse | — | managed Java/Kotlin is memory-safe |
-| L32 | unpinned/`LATEST` Maven versions, HTTP repositories, Gradle plugins from untrusted repos, dependency confusion via mixed internal/public repos | pinned versions, HTTPS repos, dependency verification (`verification-metadata.xml`) | SCA opt-in (`../maven-sca-scan.md`) |
+| L32 | unpinned/`LATEST` Maven versions, HTTP repositories, Gradle plugins from untrusted repos, dependency confusion via mixed internal/public repos | pinned versions, HTTPS repos, dependency verification (`verification-metadata.xml`) | build-file config review only; dependency CVEs out of scope (v4.65) |
 | L33 | Spring GraphQL without depth/complexity limits or field auth; STOMP `@MessageMapping` without auth/destination checks; gRPC services without `ServerInterceptor` auth, reflection service on | instrumentation limits, `@PreAuthorize` on resolvers, interceptors | |
 | L34 | `Class.forName(user)`, `getMethod(user).invoke`, `URLClassLoader` with user URL, Spring `BeanWrapper` property paths from input | allow-list | |
 | L35 | `==` on `String` (identity) in auth checks; Kotlin `!!` NPE DoS; `Optional.get()`; `equals` timing for secrets (`MessageDigest.isEqual`); Kotlin data class `copy()` exposing fields; Lombok `@Data` `toString` leaking secrets in logs | `.equals`, `isEqual`, `@ToString.Exclude` | |

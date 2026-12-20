@@ -1,8 +1,8 @@
 # Security Findings Verification Register (user-facing report)
 
-**Replaces:** Appendix E (109-check coverage matrix) and Appendix I (platform checklist) in **`security_report.md`** and HTML.
+**Replaces:** Appendix E (94-check coverage matrix) and Appendix I (platform checklist) in **`security_report.md`** and HTML.
 
-The agent still executes all 109 checks internally (`report-coverage-matrix.md`, manifests) — results are **not** copied into the user report. Only confirmed findings appear here with verification status.
+The agent still executes all 94 checks internally (`coverage-checklist.md` + `internal-scan-log.md`, manifests) — results are **not** copied into the user report. Only confirmed findings appear here with verification status.
 
 ---
 
@@ -18,12 +18,12 @@ HTML export auto-wraps the findings table in a **collapsible toggle** (`<details
 | VULN-001 | High | SQL Injection | Confirmed | Checklist | `src/.../UserController.java:142` | `src/.../UserController.java:150` | Yes | TRUE POSITIVE | Verified in curl | Verified in curl | Yes |
 
 <details>
-<summary>Scan layer checklist (109 internal checks) — click to expand</summary>
+<summary>Scan layer checklist (94 internal checks) — click to expand</summary>
 
 | Layer | Checks | Status | Notes |
 |-------|--------|--------|-------|
 | SAST | 60 | PASS | — |
-| **Total** | **109** | **PASS** | Internal only |
+| **Total** | **94** | **PASS** | Internal only |
 
 </details>
 ```
@@ -116,6 +116,6 @@ HTML generator **warns** when Classification lacks Source/Sink. With `--strict`,
 
 ## What stays internal (not in report)
 
-- Full 109-check matrix (`report-coverage-matrix.md`) — agent workflow only
+- Full 94-check matrix (`coverage-checklist.md` + `internal-scan-log.md`) — agent workflow only
 - Platform checklist (`platform-coverage-checklist.md`) — agent attestation only
-- Phase log remains **Appendix F** (short, not 109 rows)
+- Phase log remains **Appendix F** (short, not 94 rows)

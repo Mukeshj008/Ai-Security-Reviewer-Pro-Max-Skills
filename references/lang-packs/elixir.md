@@ -63,7 +63,7 @@ rg -n "Regex\.compile|~r/|Absinthe|max_complexity|Phoenix\.Socket|channel\s+\"" 
 | L29 | check-then-act across processes without DB locks, GenServer state races when callers bypass the server, Oban jobs without `unique` | `Repo.transaction` + `lock: "FOR UPDATE"`, single-writer GenServer, Oban `unique` | BEAM processes don't share memory |
 | L30 | float money, negative quantities, client totals trusted | `Decimal`, changeset validations | |
 | L31 | NIFs (C/Rust via Rustler) can crash the whole VM → `c-cpp.md` / `rust.md` | dirty schedulers, safe Rustler code | pure Elixir is memory-safe |
-| L32 | `mix.exs` deps from git branches, Hex packages unpinned, `mix.lock` missing, compile-time code execution in deps | `mix.lock`, `mix hex.audit` | SCA opt-in |
+| L32 | `mix.exs` deps from git branches, Hex packages unpinned, `mix.lock` missing, compile-time code execution in deps | `mix.lock`, `mix hex.audit` | dependency CVEs out of scope (v4.65) |
 | L33 | Absinthe without `max_complexity`/depth, introspection on; Phoenix Channels `join` without auth; `check_origin: false` | `Absinthe.Plug` `analyze_complexity: true`, socket `connect/3` auth | |
 | L34 | `apply(String.to_atom(mod), …)`, `Module.concat([user])` | dispatch map | |
 | L35 | `String.to_atom` from input, `==` vs `Plug.Crypto.secure_compare` for tokens, `with` clauses falling through on unexpected error tuples (fail-open) | `secure_compare`, explicit `else` in `with` | |

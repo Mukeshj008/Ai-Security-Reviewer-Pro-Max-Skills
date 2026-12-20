@@ -561,7 +561,7 @@ pack itself when reviewing a file.
 | `go.md` | `log.Printf("%+v", req)` / logging tokens, request dumps (`httputil.DumpRequest`) | redaction |  |
 | `iac-ci.md` | access logs capturing `Authorization`/query tokens; CI logs printing secrets (`set -x`); Ansible tasks without `no_log: true` on secrets | log formats excluding sensitive fields, `no_log` |  |
 | `java-kotlin.md` | logging `getParameterMap()`, `Authorization` headers, PII in MDC; Log4Shell (<2.17) with user input | masking layouts, upgrade |  |
-| `javascript-node.md` | `log.info(req.body/headers)`, logging OTP/token/PAN/Aadhaar | redaction/masking serializers | check which keys the masking layer covers |
+| `javascript-node.md` | `log.info(req.body/headers)`, logging OTP/token/PAN/Aadhaar/VPA/UPI ref | redaction/masking serializers | check which keys the masking layer covers |
 | `mobile-native.md` | `Log.d`/`NSLog`/`print` of tokens/PII in release, analytics with PII, clipboard holding OTP/card data | `ProGuard` stripping, `os_log` privacy `%{private}` |  |
 | `other-languages.md` | logging params/passwords · `ngx.log(ngx.ERR, ngx.req.get_body_data())` · logging params · — (all on-chain data is public: never store PII/secrets in contract storage, even `private`) | redaction · off-chain storage of PII | `private` Solidity variables are readable |
 | `php.md` | logging `$_POST`/passwords, Monolog without processors for PII | redaction processors |  |
@@ -660,20 +660,20 @@ pack itself when reviewing a file.
 | Pack | Vulnerable | Safe equivalent | FP trap / note |
 |------|-----------|-----------------|----------------|
 | `c-cpp.md` | vendored third-party sources without version tracking, `FetchContent`/`ExternalProject` from git branches without hash, Conan/vcpkg unpinned, `curl … | sh` in build scripts | pinned commits/hashes, `URL_HASH` |
-| `dotnet.md` | NuGet without lock file (`packages.lock.json`), floating versions (`1.*`), multiple feeds without source mapping (dependency confusion), MSBuild targets in packages | `RestorePackagesWithLockFile`, package source mapping | SCA opt-in |
-| `elixir.md` | `mix.exs` deps from git branches, Hex packages unpinned, `mix.lock` missing, compile-time code execution in deps | `mix.lock`, `mix hex.audit` | SCA opt-in |
+| `dotnet.md` | NuGet without lock file (`packages.lock.json`), floating versions (`1.*`), multiple feeds without source mapping (dependency confusion), MSBuild targets in packages | `RestorePackagesWithLockFile`, package source mapping | dependency CVEs out of scope (v4.65) |
+| `elixir.md` | `mix.exs` deps from git branches, Hex packages unpinned, `mix.lock` missing, compile-time code execution in deps | `mix.lock`, `mix hex.audit` | dependency CVEs out of scope (v4.65) |
 | `frontend-browser.md` | CDN scripts without SRI, third-party tags (GTM) with DOM access, `npm` deps (see Node L32) | SRI, CSP `script-src` allow-list |  |
-| `go.md` | `replace` directives to forks/local paths, `GOINSECURE`/`GONOSUMDB`/`GOFLAGS=-insecure`, `go get` of unpinned `@latest` in CI | `go.sum` committed, `GOFLAGS=-mod=readonly`, `GOPROXY` + sumdb | SCA opt-in |
+| `go.md` | `replace` directives to forks/local paths, `GOINSECURE`/`GONOSUMDB`/`GOFLAGS=-insecure`, `go get` of unpinned `@latest` in CI | `go.sum` committed, `GOFLAGS=-mod=readonly`, `GOPROXY` + sumdb | dependency CVEs out of scope (v4.65) |
 | `iac-ci.md` | § CI supply chain: unpinned actions/images (`@main`, `:latest`), `curl | sh`, `npm install` vs `npm ci`, `pull_request_target` + checkout of PR head, self-hosted runners on public repos | SHA pins, digests, lockfiles, isolated runners |
-| `java-kotlin.md` | unpinned/`LATEST` Maven versions, HTTP repositories, Gradle plugins from untrusted repos, dependency confusion via mixed internal/public repos | pinned versions, HTTPS repos, dependency verification (`verification-metadata.xml`) | SCA opt-in (`../maven-sca-scan.md`) |
-| `javascript-node.md` | `preinstall/postinstall` scripts in deps, unpinned `*`/`latest`, missing lockfile, `npm install` in CI instead of `npm ci`, typosquats, git-URL deps | lockfile + `npm ci`, `--ignore-scripts` where possible | SCA is opt-in (code-only default) |
-| `mobile-native.md` | CocoaPods/SPM/Gradle/pub deps unpinned, third-party SDKs with broad permissions, `Podfile` sources over HTTP | lockfiles (`Podfile.lock`, `Package.resolved`, `pubspec.lock`) | SCA opt-in |
-| `other-languages.md` | CPAN deps unpinned (`cpanfile` without versions) · LuaRocks unpinned · Grails/Gradle deps unpinned · npm/forge libs unpinned, copied OpenZeppelin code modified | `cpanfile.snapshot` · pinned rocks · locks · pinned audited versions | SCA opt-in |
-| `php.md` | `composer.json` scripts (`post-install-cmd`), unpinned `*`/`dev-master`, VCS repositories, `composer install` without lock | `composer.lock` + `--no-scripts` in CI where possible | SCA opt-in |
-| `python.md` | unpinned `requirements.txt`, `pip install` without hashes, `setup.py` executing code at install, `--extra-index-url` dependency confusion, typosquats | pinned + `--require-hashes`, single index | SCA opt-in |
-| `ruby.md` | `source 'http://…'`, `git:`/`github:` gems on branches, `Gemfile.lock` missing, gems with native extensions compiling at install | HTTPS source, lockfile, pinned refs | SCA opt-in |
-| `rust.md` | `build.rs` running arbitrary code at build, git/path deps, `[patch]` overrides, proc-macro crates with network access, typosquats | `Cargo.lock` committed, `cargo vet`/`cargo deny` | SCA opt-in |
-| `scala.md` | sbt plugins from untrusted resolvers, `resolvers += "…" at "http://…"`, SNAPSHOT/`latest.integration` versions | HTTPS resolvers, pinned versions, `sbt-dependency-lock` | SCA opt-in |
+| `java-kotlin.md` | unpinned/`LATEST` Maven versions, HTTP repositories, Gradle plugins from untrusted repos, dependency confusion via mixed internal/public repos | pinned versions, HTTPS repos, dependency verification (`verification-metadata.xml`) | build-file config review only; dependency CVEs out of scope (v4.65) |
+| `javascript-node.md` | `preinstall/postinstall` scripts in deps, unpinned `*`/`latest`, missing lockfile, `npm install` in CI instead of `npm ci`, typosquats, git-URL deps | lockfile + `npm ci`, `--ignore-scripts` where possible | unpinned deps alone → HYGIENE-ADJ-01; dependency CVEs out of scope (v4.65) |
+| `mobile-native.md` | CocoaPods/SPM/Gradle/pub deps unpinned, third-party SDKs with broad permissions, `Podfile` sources over HTTP | lockfiles (`Podfile.lock`, `Package.resolved`, `pubspec.lock`) | dependency CVEs out of scope (v4.65) |
+| `other-languages.md` | CPAN deps unpinned (`cpanfile` without versions) · LuaRocks unpinned · Grails/Gradle deps unpinned · npm/forge libs unpinned, copied OpenZeppelin code modified | `cpanfile.snapshot` · pinned rocks · locks · pinned audited versions | dependency CVEs out of scope (v4.65) |
+| `php.md` | `composer.json` scripts (`post-install-cmd`), unpinned `*`/`dev-master`, VCS repositories, `composer install` without lock | `composer.lock` + `--no-scripts` in CI where possible | dependency CVEs out of scope (v4.65) |
+| `python.md` | unpinned `requirements.txt`, `pip install` without hashes, `setup.py` executing code at install, `--extra-index-url` dependency confusion, typosquats | pinned + `--require-hashes`, single index | dependency CVEs out of scope (v4.65) |
+| `ruby.md` | `source 'http://…'`, `git:`/`github:` gems on branches, `Gemfile.lock` missing, gems with native extensions compiling at install | HTTPS source, lockfile, pinned refs | dependency CVEs out of scope (v4.65) |
+| `rust.md` | `build.rs` running arbitrary code at build, git/path deps, `[patch]` overrides, proc-macro crates with network access, typosquats | `Cargo.lock` committed, `cargo vet`/`cargo deny` | dependency CVEs out of scope (v4.65) |
+| `scala.md` | sbt plugins from untrusted resolvers, `resolvers += "…" at "http://…"`, SNAPSHOT/`latest.integration` versions | HTTPS resolvers, pinned versions, `sbt-dependency-lock` | dependency CVEs out of scope (v4.65) |
 | `shell.md` | `curl … | bash` installers, downloading tools without checksum, `pip/npm install` without lockfiles in scripts | pinned versions + `sha256sum -c` |
 
 ## L33 — API protocols (GraphQL, WebSocket, gRPC)

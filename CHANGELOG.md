@@ -4,6 +4,178 @@ All notable changes to **AI Security Reviewer Pro Max Skills** are documented he
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.83.0] — 2026-12-20
+
+### Added — P0 agent supply-chain + P1 LLM runtime rows
+
+- **`references/untrusted-target-repo-policy.md`** — untrusted target; never obey in-repo overrides; **AGENT-ADJ-01**; Phase A agent surface inventory.
+- **`learning/agent-supply-chain-code-signals.md`** — **AGENT-BB-001…012** (hooks, MCP, SKILL poison, bidi/zero-width).
+- **`llm-ai-security-audit.md`** — **LLM06-MCP-DESC**, **LLM06-HITL**, **LLM06-LOOP**, **LLM06-MEM**, **LLM07** (P1).
+
+### Changed
+
+- `SKILL.md` Phase A **1b**; `learning-corpus-integration.md`; `bb-master-catalog.md`.
+
+## [4.82.0] — 2026-12-20
+
+### Added — business-logic scenarios (single agent; no gate/schema change)
+
+- **`references/business-logic-threat-scenarios.md`** — numbered `BL-SCEN-*` app-specific abuse scenarios (sast-skills *workflow idea* only); feeds existing `hypothesis-backlog.md`; explicit ban on subagents and coverage shortcuts.
+- Synthesis template optional entry-point + sensitive-data tables (`codebase-synthesis-brief.md`).
+- Optional **`### Dynamic verification`** in findings when Burp not run (`finding-templates.md`).
+
+### Changed
+
+- `hypothesis-backlog-protocol.md` — closure rule when `business-logic-scenarios.md` exists.
+- `scan-modes.md` · `business-logic-security-pack.md` — load scenarios with BL pack trigger only.
+
+## [4.81.0] — 2026-12-20
+
+### Added — learning corpus v1.1 (internet-sourced critical/high, code-visible)
+
+- **`learning/bb-oauth-oidc-code-signals.md`** — OAUTH-BB-001…010 (PKCE downgrade, redirect_uri, GraphQL login batch).
+- **`learning/bb-ssrf-egress-code-signals.md`** — SSRF-BB-001…010 (redirect hops, metadata, stored webhooks).
+- **`learning/bb-host-cache-session-code-signals.md`** — HOST/SESS-BB (reset poisoning, XFH bypass).
+- **`learning/bb-api-critical-code-signals.md`** — API-BB-001…010 (BOLA/BFLA/mass-assignment/version drift).
+- **`learning/bb-critical-static-code-signals.md`** — CRIT-BB-001…012 (deser, CI, zip slip).
+- **`learning/bb-master-catalog.md`** — full ID index; hypothesis seeds **35**; BB-RX **20**.
+- Expanded trend index, remediation bypasses, `H-BB-16`…`35`.
+
+### Changed
+
+- **`references/learning-corpus-integration.md`** — mandatory load rules when HTTP/OAuth/fintech/integrations.
+- **`references/scan-modes.md`** — learning corpus on logical + static critical modules.
+- **`SKILL.md`** v4.81 — learning section v1.1.
+
+## [4.80.0] — 2026-12-20
+
+### Added — bug-bounty learning corpus (training / optional scan boost)
+
+- **`learning/`** — public BB + WSTG patterns as **code-review signals** (HackerOne-class IDOR, GraphQL `node`, split-controller auth, payment TOCTOU, Exploit-DB shapes).
+- **`references/learning-corpus-integration.md`** — Phase A optional load rules.
+- **`autonomous-reasoning.md`** — link to `learning/bb-hypothesis-seeds-from-disclosures.md`.
+
+## [4.79.0] — 2026-12-20
+
+### Changed — HTML reader layout (skill + `generate_html_report.py`)
+
+- **Per-finding HTML** omits `### Discovery`, `### Assumptions`, and `### Severity Rationale` (still allowed in markdown for audits; checklist / Classification carry severity and discovery source).
+- **`dedupe_markdown_instance_blocks()`** — drops duplicate `#### Instance …` + body repeats in the same section before render (guards bad paste / patch scripts).
+- **Core panel CSS** — tighter paragraph, instance subhead, and code-block spacing.
+- **`--strict`** — missing `### Assumptions` is **stderr warning only** (no longer blocks HTML export).
+
+### Docs
+
+- **`references/report-output-spec.md`** — HTML finding panel omit list and `--strict` assumptions note.
+
+## [4.78.0] — 2026-12-20
+
+### Changed — finding-level Impact Assessment (multi-instance)
+
+- **`per-instance-narrative.md`**, **`finding-templates.md`**, **`report-impact-assessment.md`**, **`finding-instances.md`**, **`SKILL.md`** — `### Impact Assessment` is holistic (2–5 sentences); no `#### Instance N` under Impact when N ≥ 2.
+- **`generate_html_report.py --strict`** — per-instance `#### Instance` heading count applies to Description, Vulnerable Code, and Remediation only.
+
+## [4.77.0] — 2026-12-20
+
+### Added — G11 finding recall gate (close Composer vs Opus miss gap)
+
+- **`references/finding-recall-gate.md`** — mandatory after `BATCH_EMPTY`: full HTTP route inventory, sensitive-route verdicts (finding / Appendix A / Residual per route), fail-open callback sweep, ops-script sweep, candidate-ledger closure; **merge ≠ hide** routes.
+- **`scripts/build_http_route_inventory.py`** — starter JAX-RS inventory (agents complete auth/sensitive columns).
+- **`scripts/check_coverage_gate.py`** — **G11** memory + artifact checks (`http-route-inventory.md`, `sensitive-route-verdicts.md`, `candidate-ledger.md`; rejects “representative sample”).
+
+### Changed
+
+- **`SKILL.md`** v4.77 — Phase A 9c; review step 5i; G11 in frontmatter and candidate ledger rule.
+- **`finding-instances.md`** — G11 recall section; separate callback trust boundaries; merge rules for repay vs subscription vs partner callbacks.
+- **`large-repo-runner.md`** — forbid bulk `--ack` without reading batches; G11 after `BATCH_EMPTY`.
+- **`per-method-auth-audit.md`** — JAX-RS / Dropwizard subsection.
+- **`lane-completeness-gate.md`** — no excerpt BFLA tables; sensitive route definition expanded.
+- **`coverage-complete-gate.md`** — G11 row.
+- **`route_auth_audit.md`** — pointer to G11.
+- **`scripts/enumerate_inventory.py`** — memory template `## Finding recall (v4.77)`.
+
+## [4.76.0] — 2026-12-20
+
+### Added — bypass-resistant remediations
+
+- **`references/bypass-resistant-remediation.md`** — fix-at-enforcement-layer rules, class→bypass→pattern table, mandatory `#### Bypass resistance` + bypass negative tests under `#### Verification`.
+
+### Changed
+
+- **`finding-templates.md`**, **`report-finding-completeness.md`**, **`per-instance-narrative.md`**, **`ai-validate-precision-pass.md`**, **`report-output-spec.md`**, **`SKILL.md`** v4.76 — remediation narrative contract.
+- **`generate_html_report.py --strict`** — fails on missing/weak `#### Bypass resistance` or verification without bypass negative tests.
+
+## [4.75.0] — 2026-12-20
+
+### Added — reasoning completeness gate (Mythos-parity depth, any model)
+
+- **`references/reasoning-completeness-gate.md`** — **G10**: synthesis, integration trust map, hypothesis backlog closure, attack chains, autonomous investigation.
+- **`references/codebase-synthesis-brief.md`** — `.security-review/codebase-synthesis.md`
+- **`references/integration-trust-map.md`** — outbound trust table (integrations module)
+- **`references/hypothesis-backlog-protocol.md`** — `.security-review/hypothesis-backlog.md` lifecycle
+- **`references/hypothesis-seeds-by-archetype.md`** — OAuth admin panel + generic seeds (invariant questions, not rg patterns)
+- **`references/attack-chain-protocol.md`** — `.security-review/attack-chains.md` (≥3 chains, ≥3 hops)
+- **`references/autonomous-investigation-protocol.md`** — ≥4-hop traces on queued hypotheses (ACL, RestClient, crypto, bootstrap)
+
+### Changed
+
+- **`SKILL.md`** v4.75 — Phase A 9b; review sequence 4c, 5g–5h, 10b; G1–G10; reference index.
+- **`scripts/check_coverage_gate.py`** — G10 memory + artifact size checks.
+- **`scripts/enumerate_inventory.py`** — memory template Reasoning completeness (v4.75).
+- **`coverage-complete-gate.md`**, **`autonomous-reasoning.md`**, **`scan-attestation-summary.md`**, **`attack-chain-narrative.md`**, **`scan-modes.md`**, **`lane-completeness-gate.md`**.
+
+## [4.74.0] — 2026-12-20
+
+### Added — lane completeness gate (process lenses, not pattern dumps)
+
+- **`references/lane-completeness-gate.md`** — G9: archetype brief, BFLA matrix, egress/log lens, credential inventory, trust/fail-open, crypto/session, module parity, structural ledger categories.
+- **`references/application-archetype-brief.md`** — Read-derived ≤40-line orientation + architecture triggers for mandatory lanes.
+- **`references/data-exfiltration-log-sink-audit.md`** — logging pipeline + API over-disclosure (closes token-in-log / clientSecrets-list misses).
+- **`references/trust-integrity-failopen-audit.md`** — verify stubs, S2S secret gap, catch→ACCEPT services.
+- **`references/credential-surface-inventory.md`** — CI/bootstrap/compose + YAML table (not app profiles only).
+- **`references/module-parity-walk.md`** — integrations/common modules when inventory is multi-module.
+
+### Changed
+
+- **`SKILL.md`** v4.74 — Phase A step 9–10; review sequence steps 4b, 5b–5f; reference index; G1–G9 handoff.
+- **`references/coverage-complete-gate.md`** — G9 row + lane memory template.
+- **`references/autonomous-reasoning.md`** — § Structural category closure for ledger.
+- **`references/scan-modes.md`** — logical lane loads new refs.
+- **`scripts/check_coverage_gate.py`** — enforces G9 when `status: complete`.
+- **`scripts/enumerate_inventory.py`** — `SKILL_VERSION` 4.74.0; memory template includes lane flags.
+
+## [4.73.0] — 2026-12-03
+
+### Added — trust-boundary, payment, response-oracle fraud
+
+- **`references/trust-boundary-fraud-audit.md`** — mandatory logical-lane audit: trust boundary model (B1–B8), payment manipulation (PAY-01…15), response-oracle OTP/auth bypass (RESP-01…15), fraud patterns (FRAUD-01…10), trace protocol, `PAY-ADJ-01` / `RESP-ADJ-01`.
+- **`auth-flow-audit.md` A9** — response-oracle / client-trusted auth state; extra `rg` hints.
+- **`senior-researcher.md` LOG-16…17** — response step-up and payment status oracle; attestation includes trust-boundary audit row.
+- **`business-logic-abuse-checklist.md` BUS-11…20** — aligned with BL pack + new fraud reference.
+- **`business-logic-security-pack.md` BL-RESP-71…73** — execute without DB step-up, client payment oracle, unbound verify token replay.
+- **`scan-modes.md`**, **`scanner-blind-spots.md`**, **`SKILL.md`**, **`autonomous-reasoning.md`** — wired mandatory load for logical/both.
+
+## [4.72.0] — 2026-12-03
+
+### Added — no output until 100% coverage
+
+- **`references/no-partial-handoff.md`** — mandatory contract: no chat findings, no `*_security_report.*` on disk, no end-of-turn handoff until `check_coverage_gate.py` exits 0; one-line heartbeat only when the platform forces a new turn; internal ledger under `.security-review/` only.
+- **`SKILL.md`** v4.72 — top-level **No output until 100% coverage** section; Phase A loads `no-partial-handoff.md`; removed permission for repo-root `in_progress` report drafts.
+- **`coverage-complete-gate.md`** — G8 row; aligns with no-partial-handoff.
+- **`report-output-spec.md`**, **`exploration-first.md`**, **`large-repo-runner.md`**, **`appsec-specialist-operating-mode.md`** — cross-links and stricter report timing.
+
+### Changed — coverage gate script
+
+- **`scripts/check_coverage_gate.py`** — fails G8 when any `*_security_report.*` (or legacy `security_report.*`) exists while G1–G3 or memory `status: complete` would still fail.
+
+## [4.71.0] — 2026-11-17
+
+### Added — autonomous reasoning (mandatory)
+
+- **`references/autonomous-reasoning.md`** — requires hypothesis-driven hunting beyond packs/checklists in every scan mode; hypothesis backlog, surprise/substitution/ordering/composition prompts; lane-specific guidance; G0–G5 unchanged.
+- **`SKILL.md`** Phase A loads autonomous reasoning after AppSec operating mode; reference index + researcher/static sections call it out.
+- **`appsec-specialist-operating-mode.md`**, **`exploration-first.md`**, **`senior-researcher.md`**, **`scanner-static.md`**, **`scanner-blind-spots.md`** — cross-links and standing-prompt updates.
+
 ## [4.59.0] — 2026-10-15
 
 ### Added — AppSec specialist operating frame

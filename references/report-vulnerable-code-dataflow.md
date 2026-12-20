@@ -18,7 +18,6 @@ Every **Detailed Findings** entry must include **`### Vulnerable Code Snippet`**
 |--------------|-------------------|-----------|
 | VULN (taint) | Source + sink lines from actual file | Full ASCII box + simplified flow |
 | AUTH | Route/middleware chain missing auth | Request → unauthenticated handler |
-| SCA (explicit mode) | package manifest + vulnerable call site when reachable | import/config → vulnerable API |
 | IAC | Misconfigured stanza from IaC file | Config exposure → blast radius (1–3 steps) |
 
 ---

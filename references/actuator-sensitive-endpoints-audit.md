@@ -54,7 +54,7 @@ Record:
 | `jolokia` | **Critical** | JMX over HTTP — RCE class |
 | `auditevents` | **Medium** | User/action metadata |
 | `caches` / `scheduledtasks` / `quartz` | **Medium** | Ops intel |
-| `sbom` | **Medium** | Dependency intel (not a substitute for SCA) |
+| `sbom` | **Medium** | Leaks full dependency inventory — aids attacker exploit selection |
 
 When `include: "*"` (or `include: health,env,heapdump,…` lists any row above) **and** app/management security does not require auth → **VULN-NNN or IAC-NNN** listing **only the sensitive endpoints in scope**, not `/health`.
 

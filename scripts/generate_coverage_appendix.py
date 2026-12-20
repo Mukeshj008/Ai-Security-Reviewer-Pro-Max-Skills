@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate Appendix E/F skeleton — CI/human optional only.
-Agents: write Appendix E/F directly from report-coverage-matrix.md (see agent-execution.md).
+Agents: write Appendix E/F directly from coverage-checklist.md + internal-scan-log.md.
 
 Usage:
   python generate_coverage_appendix.py -o appendix_coverage.md
@@ -83,29 +83,13 @@ CHECKS: list[tuple[str, str, str, str]] = [
     ("SAST-EXT-05", "SAST", "ReDoS", "rg"),
     ("SAST-EXT-06", "SAST", "XML Bomb", "rg"),
     ("SAST-EXT-07", "SAST", "Zip Bomb", "rg"),
-    # DAST / DEPS / GRAPH
-    ("DAST-HOST-01", "DAST", "Burp host discovery", "discover_burp_hosts.sh"),
+    # DAST / GRAPH (dependency/CVE rows deleted v4.65 — SCA removed from skill)
+    ("DAST-HOST-01", "DAST", "Burp host discovery", "rg host discovery"),
     ("DAST-AUTH-PROBE", "DAST", "Unauthenticated endpoint probes", "Burp MCP"),
     ("DAST-INJ-PROBE", "DAST", "Injection PoC verification", "Burp MCP"),
-    ("DEPS-01", "DEPS", "Dependency vulnerability audit", "npm audit"),
     ("GRAPH-01", "Recon", "Attack surface mapping", "graphify query"),
     ("GRAPH-02", "Recon", "Vulnerability hotspot discovery", "graphify query"),
     ("GRAPH-03", "Recon", "Source→sink path traces", "graphify path"),
-    # CVE — dependency + reachability + known exploitable patterns (v3.9)
-    ("CVE-DEPS-01", "CVE", "Critical dependency audit", "npm audit / pip-audit"),
-    ("CVE-DEPS-02", "CVE", "High dependency audit", "npm audit"),
-    ("CVE-DEPS-03", "CVE", "Lockfile vulnerable version pin", "rg + audit"),
-    ("CVE-REACH-01", "CVE", "Direct import of vulnerable package", "rg"),
-    ("CVE-REACH-02", "CVE", "Graphify HTTP → vuln API path", "graphify path"),
-    ("CVE-REACH-03", "CVE", "Transitive dependency reachability", "rg + lockfile"),
-    ("CVE-CODE-01", "CVE", "JNDI / Log4Shell class", "rg"),
-    ("CVE-CODE-02", "CVE", "Insecure deserialization RCE", "rg + graphify path"),
-    ("CVE-CODE-03", "CVE", "Prototype pollution chains", "rg + audit"),
-    ("CVE-CODE-04", "CVE", "JWT algorithm confusion", "rg"),
-    ("CVE-CODE-05", "CVE", "SSRF via vulnerable HTTP client", "rg + graphify path"),
-    ("CVE-CODE-06", "CVE", "Path traversal / arbitrary file read", "rg"),
-    ("CVE-CODE-07", "CVE", "Template / SSTI RCE", "rg + graphify path"),
-    ("CVE-CODE-08", "CVE", "Shell via vulnerable tooling", "rg"),
     # IaC — infrastructure misconfigurations (v3.9)
     ("IAC-DOCKER-01", "IaC", "Container runs as root", "rg Dockerfile"),
     ("IAC-DOCKER-02", "IaC", "Secrets in Dockerfile ENV/ARG", "rg"),
@@ -134,7 +118,7 @@ CHECKS: list[tuple[str, str, str, str]] = [
     ("ARCH-03", "ARCH", "STRIDE per critical component", "architect analysis"),
     ("ARCH-04", "ARCH", "Sensitive data flow (PII)", "graphify + rg"),
     ("ARCH-05", "ARCH", "Security control gap (ASVS)", "Read + compare"),
-    ("ARCH-06", "ARCH", "CVE threat intel + KEV prioritization", "advisory review"),
+    ("ARCH-06", "ARCH", "Dependency risk = out-of-scope Residual note", "manual note"),
     ("ARCH-07", "ARCH", "IaC blast radius analysis", "architect + IAC findings"),
 ]
 
@@ -144,8 +128,6 @@ PHASES: list[tuple[str, str, str, str]] = [
     ("0", "Attack surface query", 'graphify query "API routes auth..."', "—"),
     ("0", "Vuln hotspot query", 'graphify query "SQL exec shell render..."', "—"),
     ("1", "Deterministic SAST scan", "run_sast_scan.sh", "sast_scan_results.txt"),
-    ("1c", "CVE + IaC scan", "run_cve_iac_scan.sh", "cve_iac_scan_results.txt"),
-    ("1d", "CVE reachability triage", "cve-exploitability.md", "CVE-NNN candidates"),
     ("1e", "IaC misconfig triage", "iac-misconfig-scan.md", "IAC-NNN candidates"),
     ("1f", "Security architect review", "security-architect.md", "Appendix G"),
     ("1", "Manifest triage (OG/LEAK/SECRET/INJ)", "sast_scan_manifest.md + refs", "—"),
@@ -160,14 +142,14 @@ PHASES: list[tuple[str, str, str, str]] = [
 
 
 def parse_scan_results(path: Path) -> dict[str, int]:
-    """Parse MATCH_COUNT lines from run_sast_scan.sh or run_cve_iac_scan.sh output."""
+    """Parse MATCH_COUNT lines from run_sast_scan.sh output."""
     counts: dict[str, int] = {}
     if not path.is_file():
         return counts
     text = path.read_text(encoding="utf-8", errors="replace")
     current_id: str | None = None
     for line in text.splitlines():
-        m = re.match(r"^--- \[(SAST-[A-Z0-9-]+|CVE-[A-Z0-9-]+|IAC-[A-Z0-9-]+)\]", line)
+        m = re.match(r"^--- \[(SAST-[A-Z0-9-]+|IAC-[A-Z0-9-]+)\]", line)
         if m:
             current_id = m.group(1)
             continue
@@ -179,7 +161,7 @@ def parse_scan_results(path: Path) -> dict[str, int]:
 
 
 def default_status(check_id: str, match_count: int | None) -> str:
-    if check_id.startswith(("DAST-", "ARCH-", "CVE-DEPS-", "CVE-REACH-")) or check_id == "DEPS-01":
+    if check_id.startswith(("DAST-", "ARCH-")):
         return "PENDING"
     if match_count is None:
         return "PENDING"

@@ -66,7 +66,7 @@ rg -n "synchronized|AtomicReference|Ref\.|TVar|STM|FOR UPDATE" $G
 | L29 | mutable `var` in actors accessed from `Future` callbacks (closing over actor state), check-then-act on DB without transactions, `Future` races on shared mutable maps | actor messages only, `TrieMap`, `Ref`/STM, DB locks | |
 | L30 | `Double` money, `Int` overflow on `toInt`, negative quantities | `BigDecimal`, `Math.addExact`, refined types | |
 | L31 | N/A for Scala code (JVM memory-safe); JNI / Scala Native `Ptr` / `unsafe` → `c-cpp.md` | — | |
-| L32 | sbt plugins from untrusted resolvers, `resolvers += "…" at "http://…"`, SNAPSHOT/`latest.integration` versions | HTTPS resolvers, pinned versions, `sbt-dependency-lock` | SCA opt-in |
+| L32 | sbt plugins from untrusted resolvers, `resolvers += "…" at "http://…"`, SNAPSHOT/`latest.integration` versions | HTTPS resolvers, pinned versions, `sbt-dependency-lock` | dependency CVEs out of scope (v4.65) |
 | L33 | Sangria/Caliban GraphQL without depth/complexity limits; Akka WebSocket `handleWebSocketMessages` without auth; gRPC (akka-grpc / fs2-grpc) without auth | `QueryReducer.rejectMaxDepth`, auth directives | |
 | L34 | `Class.forName(user)`, Scala reflection `runtimeMirror.reflectModule(user)` | allow-list | |
 | L35 | `Option.get` / `.head` on empty user input (exceptions → 500/DoS), implicit conversions hiding unsafe types, pattern matches non-exhaustive on security enums | `getOrElse`, `-Xfatal-warnings` with exhaustiveness | |

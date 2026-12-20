@@ -16,6 +16,19 @@ Merge candidates into **one finding ID** when **all** of the following match:
 
 **Do not merge** when root causes differ — e.g. missing `@PreAuthorize` on route A vs broken JWT `alg=none` on route B → two AUTH/VULN findings.
 
+**Do not merge** when remediation or trust boundary differs — e.g. unauthenticated **repay webhook** vs unauthenticated **subscription callback** vs unauthenticated **partner EMI callback** → separate findings or separate instances with distinct PoCs (same global missing filter is not an excuse to list only one path).
+
+---
+
+## Recall (G11 — merge ≠ hide)
+
+After dedup, **every sensitive route** from `.security-review/http-route-inventory.md` must appear in:
+
+- `### Instances` + `### Affected endpoints` for that finding ID, **or**
+- Appendix D + Appendix A/Residual with ADJ reason
+
+Forbidden: prose such as “and similar endpoints” without rows. `check_coverage_gate.py` G11 checks `sensitive-route-verdicts.md` closure.
+
 ---
 
 ## Forbidden
@@ -57,7 +70,7 @@ Rules:
 
 1. **Every instance** must have its own **Source (full path)** and **Sink (full path)** with `file:line`.
 2. Primary Classification Source/Sink = **highest-severity instance** (or Instance 1 if equal).
-3. **Narrative per instance (N ≥ 2):** mandatory **`#### Instance N`** blocks under **Description**, **Vulnerable Code Snippet**, **Impact Assessment**, and **Remediation** — see **`per-instance-narrative.md`**. Single-instance findings use one block each (no subheading required).
+3. **Narrative per instance (N ≥ 2):** mandatory **`#### Instance N`** under **Description**, **Vulnerable Code Snippet**, and **Remediation** — see **`per-instance-narrative.md`**. **Impact Assessment** is finding-level only (no instance subheadings). Single-instance findings use one block each (no subheading required).
 4. **Vulnerable Code Snippet:** verbatim code per instance (source + sink lines); add **`#### Shared root cause`** once when all instances share one config/middleware line.
 5. Data Flow Trace: one shared root-cause hops table, then **per-instance** sink hop (or a column/section `Instance N → sink`).
 6. Burp PoC: **one raw HTTP/1.1 request per Affected endpoints row**, labeled `#### Instance N — METHOD /path`. Do not ship a single request for a multi-endpoint finding.

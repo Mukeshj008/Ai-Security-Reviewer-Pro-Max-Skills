@@ -1,4 +1,4 @@
-# Finding Templates (v4.55)
+# Finding Templates (v4.76)
 
 Full Checkmarx-style formats for VULN, AUTH, CVE, IAC, and secrets. Referenced from `SKILL.md` — do not duplicate in the skill body.
 
@@ -14,7 +14,7 @@ Write for a reader who will **fix** the issue. Do not restate the title in one s
 | **Impact** | Concrete effect in sentences (what data or action is harmed) | CIA table; only the words High/Severe with no object |
 | **Remediation** | The change in this repo (middleware, `SecurityFilterChain` matcher, remove `next('route')`, verify HMAC) | "Add authentication" with no location |
 
-**Multi-instance (N ≥ 2 in `### Instances`):** each of Description (after a short shared opener), Vulnerable Code, Impact, and Remediation must include **`#### Instance N`** subsections with path/file-specific content — full templates in **`per-instance-narrative.md`**. `--strict` HTML export validates instance heading counts.
+**Multi-instance (N ≥ 2 in `### Instances`):** Description (after a short shared opener), Vulnerable Code, and Remediation must include **`#### Instance N`** subsections — full templates in **`per-instance-narrative.md`**. **Impact Assessment** stays **finding-level** (no `#### Instance N` under Impact). `--strict` HTML export validates instance heading counts in Description, Vulnerable Code, and Remediation only.
 
 ## Detailed narrative quality gate (v4.55 — mandatory)
 
@@ -34,19 +34,18 @@ Do not write a title restatement, a CWE definition, or generic text reusable acr
 
 ### Impact Assessment
 
-Write **2–5 sentences** naming the concrete asset and harm. Identify the affected data fields, account/tenant boundary, privileged action, infrastructure resource, or business workflow. Explain confidentiality, integrity, availability, and business impact only where applicable. A severity word, “RCE,” “data exposure,” or generic CIA table alone is invalid.
+Write **2–5 sentences** naming the concrete asset and harm **for the finding as a whole** (all instances combined). Identify affected data, account/tenant boundaries, privileged actions, or business workflows. Per-instance harm detail belongs in Description, not `#### Instance` subsections here. A severity word, “RCE,” “data exposure,” or generic CIA table alone is invalid.
 
 ### Remediation
 
-Provide an implementation-ready plan containing all of:
+Provide an implementation-ready plan using the **subsection headings** below (exact names required for `--strict` v4.76). Full bypass patterns: **`bypass-resistant-remediation.md`**.
 
-1. **Primary fix location:** exact repository file/component/helper/middleware to change.
-2. **Secure pattern:** the replacement API, authorization condition, allowlist, encoding boundary, transaction, signature verification, or configuration stanza; include AFTER code/config when useful.
-3. **Coverage:** all instances/routes and shared root cause addressed, not only the example endpoint.
-4. **Verification:** a regression/unit/integration/security test that fails before and passes after the fix.
-5. **Defense in depth:** optional secondary safeguards clearly separated from the primary fix.
+1. **`#### Recommended fix`** — primary fix location (file/component); secure pattern with BEFORE/AFTER when useful; coverage of all instances/routes.
+2. **`#### Bypass resistance`** — **3–8 sentences** naming ≥2 realistic bypasses against a naive fix and why enforcement at the chosen layer closes them (deny-default, central filter, allowlist, fail-closed startup, single authz service).
+3. **`#### Verification`** — regression test **plus** ≥1 **bypass negative test** (alternate path, encoding, IDOR neighbor, redirect SSRF, etc.) that must fail before the fix and pass after.
+4. **`#### Defense in depth` (optional)** — secondary controls separated from the primary fix.
 
-Forbidden remediation-only text: “validate input,” “sanitize,” “add auth,” “encrypt data,” “use best practices,” “upgrade,” or “fix configuration” without a precise implementation location and verification step.
+Forbidden remediation-only text: “validate input,” “sanitize,” “add auth,” “encrypt data,” “use best practices,” “upgrade,” or “fix configuration” without a precise implementation location, **Bypass resistance**, and verification including bypass cases.
 
 ### Affected endpoints (mandatory when the issue is HTTP)
 
@@ -67,7 +66,9 @@ Non-HTTP findings (LEAK, Dockerfile, TLS on outbound client): one line `N/A — 
 
 When **Instances > 1**, this table is copied into the Jira ticket description next to Vulnerable Instances. The **Instance** column is mandatory so each path maps to the Instances table. Do not list only the first path.
 
-**Burp Suite PoC (mandatory for HTTP):** one raw HTTP/1.1 request **for every Affected endpoints row**. Label each with instance + method + path. Use `[TARGET_HOST]` when the host is not in code. Do not stop at the highest-impact row.
+**Burp Suite PoC (mandatory for HTTP when DAST runs):** one raw HTTP/1.1 request **for every Affected endpoints row**. Label each with instance + method + path. Use `[TARGET_HOST]` when the host is not in code. Do not stop at the highest-impact row.
+
+**Dynamic verification (v4.82 — when Burp not run):** If `dast_status` is N/A or curl-only per `dast-verification-flow.md`, add **`### Dynamic verification`** after Burp (or instead of Burp when no HTTP PoC was executed). Give step-by-step or raw `curl` that a reviewer can run against staging — derived from code (paths, headers, body shape). Do not substitute for source→sink proof; this is optional runtime confirmation only.
 
 ~~~~markdown
 ### Burp Suite PoC

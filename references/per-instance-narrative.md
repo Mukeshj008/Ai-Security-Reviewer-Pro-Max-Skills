@@ -1,8 +1,10 @@
-# Per-instance narrative (MANDATORY — v4.43)
+# Per-instance narrative (MANDATORY — v4.78)
 
 When a finding has **more than one row** in `### Instances`, every instance must be actionable on its own: a developer can fix instance 3 without re-reading instances 1–2.
 
 **Single instance (one row or no Instances table):** write one full Description, Impact, Remediation, and Vulnerable Code block — no `#### Instance 1` required.
+
+**Impact Assessment (all findings, including N ≥ 2):** write **one finding-level** `### Impact Assessment` — 2–5 sentences naming the **combined** harm (assets, accounts, workflows). Do **not** use `#### Instance N` under Impact; instance-specific harm belongs in Description and Vulnerable Code. You may name the worst-case instance in prose without subheadings.
 
 ---
 
@@ -16,14 +18,16 @@ When a finding has **more than one row** in `### Instances`, every instance must
 
 | Section | Required shape |
 |---------|----------------|
-| **Description** | One short **shared** paragraph (root cause + who abuses it). Then **`#### Instance N`** (N = 1…N): 2–4 sentences — method/path or file, what is missing, what this specific sink does, attacker outcome. |
+| **Description** | One short **shared** paragraph (root cause + who abuses it). Then **`#### Instance N`** (N = 1…N): 2–4 sentences — method/path or file, what is missing, what this specific sink does, attacker outcome. **Every instance must cite at least one `repo/relative/path:line` (or `:start-end`) verified by Read** — never “lines 27–28” without the file path. |
 | **Vulnerable Code Snippet** | **`#### Instance N — `path:line`** + fenced verbatim code for **that** instance’s source/sink (Read ±15 lines). Repeat for every instance. Optional **`#### Shared root cause`** once if all instances share one config line (e.g. `permitAll`). |
-| **Impact Assessment** | **`#### Instance N`**: 2–3 sentences naming **this** instance’s data/action harm (not generic CIA). Worst instance drives overall severity. |
-| **Remediation** | **`#### Shared fix`** when one change covers all instances (middleware, global config). **`#### Instance N`** when a route/file needs an extra step (remove route, add guard, move secret). Each instance subsection must name **file + change**. |
+| **`### Instances` table** | Each row: numeric `#` column (for strict HTML), **File** column with `path:line`, optional **Call sites** column with additional `path:line` values. |
+| **Impact Assessment** | **Finding-level only** (no `#### Instance N`): 2–5 sentences on overall confidentiality/integrity/availability/business harm across all instances. Worst instance may be named inline; severity rationale references exposure. |
+| **Remediation** | Under `### Remediation`: **`#### Recommended fix`** (+ **`#### Instance N`** when needed), mandatory **`#### Bypass resistance`** (shared or per finding), **`#### Verification`** with bypass tests. **`#### Shared fix`** may alias Recommended fix when one control covers all instances. |
 
 **Forbidden for N ≥ 2:**
 
-- One vague Description/Impact/Remediation for many endpoints with only the Instances table as detail
+- One vague Description/Remediation for many endpoints with only the Instances table as detail
+- Per-instance `#### Instance N` blocks under **Impact** (use one holistic Impact paragraph instead)
 - One vulnerable snippet for instance 1 only while the table lists 5 routes
 - “Same as instance 1” without at least file:line and sink difference stated
 
@@ -56,13 +60,7 @@ Use headings `### Vulnerable Code Snippet`, then `#### Shared root cause — fil
 ```markdown
 ### Impact Assessment
 
-#### Instance 1
-
-Attackers can create fraudulent inventory rows tied to arbitrary merchant IDs, corrupting storefront data and downstream settlement.
-
-#### Instance 2
-
-Attackers can cancel legitimate merchant bookings without owning the merchant account, causing revenue loss and support churn.
+Anonymous callers can corrupt merchant inventory and force cancellations across the exposed booking APIs. Together this enables fraudulent catalog data, revenue loss on legitimate bookings, and downstream settlement errors. The worst-case path is unauthenticated POST on cancel flows that skip merchant ownership checks.
 ```
 
 ### Remediation (multi-instance excerpt)
@@ -91,17 +89,31 @@ Same pattern: **Instances** = one row per `file:line`. Per instance:
 
 - **Description**: which secret type, which file, which consumer service
 - **Vulnerable Code**: literal line(s) redacted
-- **Impact**: what that secret unlocks (bus, DB, partner API)
+- **Impact** (one paragraph per finding): combined blast radius if multiple files leak
 - **Remediation**: rotate + move to env/Vault for **that** file; shared rotation runbook in Shared fix if one key class
+
+---
+
+## Completeness & Residual Risk Register (mandatory cites)
+
+Every **Residual** or **N/A** row in the Completeness & Residual Risk Register must include:
+
+| Required | Example |
+|----------|---------|
+| **What was not verified** | BFF BOLA on `refundToPG` |
+| **Why** | No server code in repo |
+| **Evidence of consideration** | At least one `path:line` read (client call site or grep hit), or `spa-bff-surface-audit.md` catalog row |
+
+**Forbidden:** `Residual — backend` with no file citation. **Forbidden:** marking A06 Covered (SCA is always Residual / out of scope).
 
 ---
 
 ## Agent workflow
 
 1. After merging instances (`finding-instances.md`), count rows **N**.
-2. If N ≥ 2, draft all four sections using `#### Instance k` before moving to the next finding.
+2. If N ≥ 2, draft Description, Vulnerable Code, and Remediation using `#### Instance k`; draft **one** Impact section without instance subheadings.
 3. `Read` each instance sink file; paste snippet — no paraphrase.
-4. `--strict` HTML export counts `#### Instance` headings in Vulnerable Code, Impact, and Remediation vs **N** (see `generate_html_report.py`).
+4. `--strict` HTML export counts `#### Instance` headings in Description, Vulnerable Code, and Remediation vs **N** — not under Impact (see `generate_html_report.py`).
 
 ---
 

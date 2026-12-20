@@ -6,6 +6,8 @@
 
 **First** follow `exploration-first.md`: **Read whole-tree configs/secrets once**, then take one HTTP module.
 
+**G10 (v4.75):** fill `.security-review/codebase-synthesis.md` and `hypothesis-backlog.md` early (templates in `codebase-synthesis-brief.md` / `hypothesis-backlog-protocol.md`) — weak models must not skip reasoning artifacts.
+
 Do **not** load the full 109-check sequence first. This card + session memory + reading the module’s filters and routes is the loop.
 
 Quality is: **every HTTP module AUTH-walked or named Residual**, every real issue in that module is Finding / Tentative / Appendix A with `file:line`. Zero `rg` hits is not a pass.

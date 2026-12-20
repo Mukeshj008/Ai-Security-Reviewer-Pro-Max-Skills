@@ -122,9 +122,9 @@ Use for **agent attestation** (internal). **v4.15:** Optional **Appendix I** in 
 | Check | Skill coverage | Check IDs |
 |-------|----------------|-----------|
 | Secrets scanning | **Full** | SAST-SECRET-01…12 |
-| Dependency CVE / OSV | **Full** | SCA-OSV-01…05, CVE-* |
+| Dependency CVE / OSV | **Out of scope (v4.65)** | — (Residual register only) |
 | IaC misconfig | **Full** | IAC-* |
-| Container CVE | **Partial** | IAC-DOCKER when Dockerfile present |
+| Container config | **Partial** | IAC-DOCKER when Dockerfile present (source review only; image CVE scanning removed) |
 | CI/CD secrets | **Partial** | IAC-CI-*, SAST-SECRET |
 | Rate limiting / DoS / smuggling / cache poison / CORS / clickjacking | **Partial/Manual** | EXT-02 smuggling, TAX-CONFIG, DAST manual |
 

@@ -30,9 +30,9 @@ The `--strict` HTML pass emits a stderr Recommendation when given an input that 
 | Value | When |
 |-------|------|
 | `Review status: complete` | **Only** after `check_coverage_gate.py` exits 0 and `scan-session-memory.md` has `status: complete` |
-| `Review status: in_progress` | Any unread `must_read_files`, unwalked HTTP module, or unread config; partial reports; user `stop and ship partial` |
+| `Review status: in_progress` | **v4.72:** Do not create `*_security_report.md` in the repo root with this status. Allowed only for user-requested `stop and ship partial` (exceptional). |
 
-Agents must **not** use Executive Summary language implying a finished full-repo review while `in_progress`. See **`coverage-complete-gate.md`**.
+Agents must **not** write any `*_security_report.*` until the gate passes (**`no-partial-handoff.md`**). No Executive Summary or Detailed Findings in chat before PASS.
 
 ---
 
@@ -63,7 +63,7 @@ Every Detailed Finding must be useful to an engineer without relying on the chec
 
 - **Description:** 3–6 sentences covering actor, input/route, missing control, source→sink behavior, result, and preconditions.
 - **Impact Assessment:** 2–5 sentences naming the exact data/action/resource and applicable business harm.
-- **Remediation:** exact repository fix location, secure replacement pattern, coverage of every instance, and a regression verification step.
+- **Remediation:** exact repository fix location, secure replacement pattern, coverage of every instance, **`#### Bypass resistance`** (bypass-proof at enforcement point), and regression + bypass negative verification (`bypass-resistant-remediation.md`).
 
 Generic CWE definitions, title restatements, severity-only impact, and one-line advice such as “sanitize input” or “add authentication” are report defects. `generate_html_report.py --strict` must reject them.
 
@@ -104,6 +104,10 @@ HTML export (`generate_html_report.py`, v4.39) is a **reader report**. Markdown 
 Omitted from HTML: Scan Agent/Matrices, Vulnerability Coverage Overview, Scan Attestation, Residual Register (summarized under Standards), Top Structural Risks, Verification Checklist (replaced by Findings table), SCA, Remediation Priority, Appendices A–F.
 
 HTML **keeps:** the sections in the table above. Impact CIA tables in markdown are converted to sentences.
+
+**Per finding (v4.79):** HTML detailed panels show Source/Sink, Classification chips, Description, Instances, endpoints, Burp, Vulnerable Code, Impact, Remediation, Data Flow (when present). **Omitted from HTML** even if present in markdown: `### Discovery`, `### Assumptions`, `### Severity Rationale` (severity remains in the header badge and checklist). Markdown should still include Assumptions for full skill handoffs when auditors need G5 preconditions.
+
+**Layout (v4.79):** `dedupe_markdown_instance_blocks()` removes repeated identical `#### Instance` blocks in one section before render.
 
 ---
 
@@ -151,6 +155,7 @@ Do **not** emit full STRIDE / trust-boundary appendix.
 
 **Completion gate (v4.28):**  
 - Every unauthenticated endpoint appears as an **Appendix D row** with `Finding ID` + `Instance`.  
+- **v4.77:** Appendix D is sourced from `.security-review/http-route-inventory.md` (G11) — **no excerpt**; sensitive routes without a finding row fail the gate.
 - `sum(AUTH instance counts) == Appendix D unauthenticated endpoint rows`.  
 - Checklist AUTH row count == distinct AUTH finding IDs (not instance count).  
 - No inventory-only endpoints without a finding ID. `/health` without secrets → Low instance under the shared AUTH (or its own AUTH if root cause differs).
@@ -204,7 +209,7 @@ python ~/.cursor/skills/ai-security-reviewer/scripts/generate_html_report.py "${
   -o "${REPO}_security_report.html" --project "[Project Name]" --strict
 ```
 
-Use `--strict` before handoff to fail on missing Classification Source/Sink, field inconsistencies, or missing `### Assumptions` / `### Remediation` on findings.
+Use `--strict` before handoff to fail on missing Classification Source/Sink, field inconsistencies, missing `### Remediation` / Vulnerable Code / per-instance narratives, or Critical policy issues. Missing `### Assumptions` logs a **warning** only (v4.79); include Assumptions in markdown for default full scans.
 
 **`--strict` recommendations (stderr only, export still succeeds):** missing `## Scan Attestation Summary`, missing risk score method line, missing audit blocks (`### Module & Profile Enumeration`, `### Config / Profile Audit`, `### Per-Method Auth Audit`, `### Authorization / Privilege Escalation Audit`, and triggered `### XML Security Audit`).
 

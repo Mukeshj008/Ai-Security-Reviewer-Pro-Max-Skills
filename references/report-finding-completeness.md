@@ -55,12 +55,12 @@ One row per finding — see **`references/report-findings-verification-register.
 
 ### Code / route findings (VULN, most AUTH)
 
-**Minimum:** name the exact fix location; explain the primary control; provide **BEFORE** / **AFTER** code or an equally precise repository-specific change; cover every instance; and name at least one regression test.
+**Minimum:** name the exact fix location; explain the primary control at the **enforcement point**; provide **BEFORE** / **AFTER** code or an equally precise repository-specific change; cover every instance; **`#### Bypass resistance`** (≥2 named bypasses closed); **`#### Verification`** with regression + bypass negative tests. See **`bypass-resistant-remediation.md`**.
 
 ```markdown
 ### Remediation
 
-#### Recommended Fix
+#### Recommended fix
 
 **BEFORE (Vulnerable):**
 ```javascript
@@ -70,17 +70,21 @@ One row per finding — see **`references/report-findings-verification-register.
 
 **AFTER (Secure):**
 ```javascript
-// file.js — fixed pattern
+// file.js — fixed pattern on router prefix / shared helper
 ```
 
-#### Defense in Depth
+#### Bypass resistance
 
-1. Add `user.checkLoginStatus` to route chain
-2. Allowlist outbound hosts in shared helper
+Naive per-route checks are bypassed via sibling routes registered on the same router without middleware — mounting `checkLoginStatus` on the `/api/v1` router closes all methods and paths under that prefix. Attackers cannot skip auth with trailing slashes or alternate verbs because the matcher is prefix-based and default-deny applies above this mount.
 
 #### Verification
 
-Add an integration test that submits the prior payload and asserts rejection before the sink executes.
+1. Integration test: prior PoC payload returns 401 before handler.
+2. Bypass tests: `GET /api/v1/foo/`, `POST /api/v1//foo`, and unauthenticated batch route must all return 401.
+
+#### Defense in depth
+
+1. Allowlist outbound hosts in shared helper (SSRF class sibling)
 ```
 
 ### Dependency / SCA advisory
@@ -147,7 +151,8 @@ Do **not** bury fix advice in Description or table rows. Move it under **`### Re
 | AUTH block without Remediation | AUTH-002 metrics section ends after Impact | Add Remediation with nginx/middleware fix |
 | Generic Description | “This endpoint is vulnerable to IDOR.” | Name actor A/B, route/object ID, missing ownership condition, and resulting cross-tenant read/write |
 | Generic Impact | “This could lead to data loss.” | Name the records/fields/actions and concrete business consequence |
-| Generic Remediation | “Validate input and add authentication.” | Name file/helper, exact validation/auth condition, secure code pattern, and regression test |
+| Generic Remediation | “Validate input and add authentication.” | Name file/helper, secure pattern, `#### Bypass resistance`, regression + bypass tests |
+| Cosmetic fix only | Block one PoC string | Fix at enforcement layer; document closed alternate paths per `bypass-resistant-remediation.md` |
 
 ---
 

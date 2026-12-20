@@ -4,7 +4,7 @@
 
 **Scope paths:** `infra/`, `docker/`, `k8s/`, `kubernetes/`, `helm/`, `terraform/`, `*.tf`, `Dockerfile*`, `docker-compose*.yml`, `bitbucket-pipelines.yml`, `.github/workflows/`, `infra/nginx/`, `nginx.conf`, `Chart.yaml`
 
-**Agent:** Run each `rg` block below on the repo. Do **not** use `run_cve_iac_scan.sh`.
+**Agent:** Run each `rg` block below on the repo. Source review only — dependency/CVE scanning is out of scope (v4.65).
 
 ---
 

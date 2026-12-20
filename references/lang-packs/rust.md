@@ -33,6 +33,8 @@ Actix `web::Query/Path/Json/Form`, `HttpRequest::headers`; Axum `Query`, `Path`,
 
 ## Path / file
 
+> Every hit here → run `../file-upload-path-traversal-audit.md`. `PathBuf::join(abs)` replaces the base; `zip`/`tar` crates need per-entry `enclosed_name()` / path checks.
+
 `Path::new(base).join(user)` — absolute `user` replaces base, `..` preserved. Fix: canonicalize + `starts_with(base)`; `actix-files` / `tower-http::ServeDir` handle traversal. Archive extraction: `zip` crate `enclosed_name()` (safe) vs `name()` (unsafe); `tar` crate `unpack_in` (safe) vs manual `unpack(dest.join(path))`.
 
 ## Deserialization / DoS
@@ -110,7 +112,7 @@ rg -n "async_graphql|juniper|tonic::|tokio_tungstenite|axum::extract::ws" $G
 | L29 | check-then-act across `.await` with separate lock acquisitions; DB read-modify-write without `FOR UPDATE`; `std::sync::Mutex` held across `.await` (deadlock) | single critical section, DB transactions, `tokio::sync::Mutex` | safe Rust prevents data races, not logic races |
 | L30 | release builds wrap integer overflow silently (`overflow-checks=false`); `as` casts truncate (`u64 as u32`, `i64 as usize`); float money | `checked_*`/`try_into()`, `rust_decimal` | |
 | L31 | § Memory safety: `unsafe` blocks, `from_raw_parts`, `get_unchecked`, `set_len`, `transmute`, `static mut`, `unsafe impl Send/Sync`, FFI `CStr::from_ptr`, dangling `CString::as_ptr()` | safe abstractions, `miri` testing | memory bugs only in `unsafe`/FFI |
-| L32 | `build.rs` running arbitrary code at build, git/path deps, `[patch]` overrides, proc-macro crates with network access, typosquats | `Cargo.lock` committed, `cargo vet`/`cargo deny` | SCA opt-in |
+| L32 | `build.rs` running arbitrary code at build, git/path deps, `[patch]` overrides, proc-macro crates with network access, typosquats | `Cargo.lock` committed, `cargo vet`/`cargo deny` | dependency CVEs out of scope (v4.65) |
 | L33 | `async-graphql` without `limit_depth`/`limit_complexity`, introspection on; `tonic` without interceptor auth; WebSocket upgrade without auth/origin check | schema limits, interceptors, origin validation | |
 | L34 | `libloading::Library::new(user)`, dynamic dispatch by user string into function tables | static match | |
 | L35 | `unwrap` on `Option` from user input; `Rc<RefCell>` borrow panics; `mem::forget` leaks; `Drop` not running on `process::exit`; secrets not zeroized (`zeroize` crate) | `?`, `zeroize` | |

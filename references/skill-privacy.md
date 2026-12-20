@@ -77,6 +77,10 @@ When a scan finds real secrets, prove the finding without copying the entire val
 
 Full raw values may be shown only when the user explicitly requests raw evidence and the output is not intended for broad sharing.
 
+## Maintainer publish scripts
+
+`scripts/push_to_github.sh` and `scripts/publish_github_discoverability.sh` require **`REPO_URL`** or **`GITHUB_REPOSITORY`** at runtime — they ship **no default org/repo** in the skill tree.
+
 ## Agent note
 
 When generating reports, use **code-derived hosts** from the **current** repo only. Never paste hosts, paths, or findings from a previous engagement into skill files or cross-project templates.

@@ -16,7 +16,7 @@
 ### 1. TruffleHog / gitleaks (if installed)
 
 ```bash
-# Install if missing — dependency-install-policy: optional brew/npm
+# Use only if already installed — do not install tools as part of this skill
 which gitleaks || which trufflehog
 
 # gitleaks (read-only detect)
@@ -27,7 +27,7 @@ gitleaks detect -v 2>/dev/null | head -50
 trufflehog git file://. --json 2>/dev/null | head -20
 ```
 
-If CLI missing: **install per `dependency-install-policy.md`** or fall back to step 2.
+If CLI is missing: fall back to step 2. Do not install tooling as part of this skill.
 
 ### 2. git log fallback (always available)
 

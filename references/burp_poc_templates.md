@@ -5,7 +5,7 @@ Use these templates for every **TRUE POSITIVE** with an HTTP attack surface. Ada
 ## Rules (MANDATORY)
 
 1. **Craft Burp PoC before any live probe** — per `dast-verification-flow.md`.
-2. **One primary Burp request per HTTP finding** — copy-paste ready for Burp Repeater — **required even when Burp MCP unavailable, curl skipped, or user declined live verification**.
+2. **One Burp request per unique row in `### Affected endpoints`** — label `#### Instance N — METHOD /path` + fenced `http` block (Repeater-ready). **Required** even when Burp MCP/curl unavailable. HTML reports collapse each instance behind `<details>` so page length stays manageable; markdown still contains every request.
 3. **Include prerequisites** — auth cookies, tokens, headers, prior steps.
 4. **Mark injection points** — prefix tainted values with `§payload§` when suitable for Intruder.
 5. **Never include real secrets** — use placeholders: `[SSO_TOKEN]`, `[BASIC_AUTH]`, `[API_KEY]`.

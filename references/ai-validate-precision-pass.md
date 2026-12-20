@@ -41,8 +41,8 @@ Each row in the ledger is **one rule + file + start_line** (or one HTTP method+p
 |---------|---------------------|
 | **True Positive** | **Detailed Findings** — Confidence **Firm** or **Confirmed** only if proof bar met |
 | **False Positive** | **Appendix A** only — never Detailed Findings |
-| **Hardening** | Detailed Findings at **Low** max, **Exploitable: Hardening**, G4 conditional |
-| **Needs Manual Review** | **Tentative** in Detailed Findings **or** Appendix A with named missing module — **&lt;5%** of candidates |
+| **Hardening** | **Appendix A** or **one Residual / Top Structural Risks line** — **never** Detailed Findings (v4.68 no-noise) |
+| **Needs Manual Review** | **Appendix A** with named missing module — never Detailed Findings |
 
 **Fixed** applies when vulnerable code path was removed in this checkout (rare during greenfield scan).
 
@@ -62,7 +62,7 @@ Require **all**:
 6. **Actionable narrative (v4.55)** — before promotion, draft all three:
    - Description: 3–6 issue-specific sentences (actor, entry, missing control, flow, exploit result/preconditions).
    - Impact: 2–5 sentences naming concrete data/actions/resources and business harm.
-   - Remediation: exact repo fix location + secure replacement pattern + all-instance coverage + regression test.
+   - Remediation: exact repo fix location + secure replacement pattern + all-instance coverage + **`#### Bypass resistance`** + regression and bypass negative tests (`bypass-resistant-remediation.md`).
 
 If these cannot be written from evidence already read, the candidate is not ready for Detailed Findings. Continue tracing; do not fill the report with generic CWE boilerplate.
 
@@ -77,9 +77,9 @@ If the immediate source is DB/cache/queue/file/model field/header echo/broker pa
 
 | Stored situation | Verdict |
 |------------------|---------|
-| Writer proven + no encoding/allowlist on ingest | **TP**, exploitability **Conditionally Exploitable** |
+| Writer proven + no encoding/allowlist on ingest | **TP** only when G4 proves production reachability; Detailed Finding uses `Exploitable: Yes` |
 | Writer proven + effective control on ingest (cite `file:line`) | **FP** → Appendix A |
-| No writer + **strong** stored field name (`comment`, `bio`, `redirect_url`, `filename`, `template`, `body`, …) | **Needs Manual Review** / **Tentative** — **not** FP |
+| No writer + **strong** stored field name (`comment`, `bio`, `redirect_url`, `filename`, `template`, `body`, …) | **Needs Manual Review** → Appendix A with missing writer named |
 | No writer + clearly system field (`uuid`, `created_at`, enum code only) | **FP** allowed with evidence |
 
 Strong stored hints: `comment`, `note`, `bio`, `profile_url`, `avatar_url`, `title`, `description`, `address`, `filename`, `redirect_url`, `callback`, `template`, `content`, `body`, `message`, `subject`, `payload`, `raw`.
@@ -111,25 +111,27 @@ If you can write a 3-sentence technical explanation, **commit to TP or FP** inst
 
 | Verdict | Exploitability label |
 |---------|----------------------|
-| False Positive | **Not Exploitable** |
-| True Positive (direct) | **Exploitable** or **Conditionally Exploitable** |
-| True Positive (stored) | **Conditionally Exploitable** |
-| Needs Manual Review | **Conditionally Exploitable** |
-| Hardening | **Hardening** / conditional per `severity-calibration.md` |
+| False Positive | Appendix A (`Not Exploitable` internally) |
+| True Positive (direct or stored) | **Yes** in Detailed Findings |
+| Needs Manual Review | Appendix A only |
+| Hardening | Appendix A / Residual only |
 
 Do not label every issue “Conditionally Exploitable” to avoid deciding.
 
 ---
 
-## Severity after True Positive (v4.54)
+## Severity after True Positive (v4.54 + v4.69 alignment)
 
-When promoting a **TP** to Detailed Findings, apply `severity-calibration.md` **before** writing `### Severity Rationale`:
+When promoting a **TP** to Detailed Findings, apply `severity-calibration.md` **before** writing `### Severity Rationale`, then sync **four places**: `## [SEVERITY]` title, Classification **Severity**, Rationale **Severity** row, Verification Register **Severity** (`generate_html_report.py --strict` enforces).
 
 | TP class | Severity rule |
 |----------|----------------|
 | **AUTH** — missing/broken auth on **internal** route, **webhook**, or **cron/worker** trigger | **Medium** default; no High/Critical for auth-only on that surface |
+| **LOGIC / BUS / BL-*** — financial or authz bypass with Firm trace | Per business-logic table in `severity-calibration.md` |
 | **Crypto** — weakness requires **quantum computer** / HNDL only (no classical break) | **Out of scope** → Appendix A; do not promote |
 | All other TP | Four-factor matrix (Steps 1–3) |
+
+**Forbidden:** picking severity from CWE name, pattern type, or DAST status. **Forbidden:** High/Critical without **Firm** or **Confirmed** confidence.
 
 Injection/RCE on the same handler as an unauthenticated webhook is a **separate** `VULN-NNN`, not folded into AUTH severity.
 
@@ -143,7 +145,7 @@ If the **only** issue is post-quantum readiness, harvest-now-decrypt-later, or �
 
 | Situation | Choose |
 |-----------|--------|
-| Attacker input **can** reach dangerous sink; no proven control | **TP** (Conditionally Exploitable if env-dependent) |
+| Attacker input **can** reach dangerous sink; no proven control | **TP only if G4 proves production trigger**; otherwise Appendix A/NMR |
 | Code present with **read** effective control | **FP** → Appendix A |
 | Vulnerable code absent | **Fixed** (internal) or omit |
 | IDOR/BOLA | Apply `IDOR-ADJ-01` / `precision-false-positive-adjudication.md` — session-bound lookup ≠ IDOR |
@@ -189,9 +191,9 @@ appendix_a_reason (required for FP)
 | Verdict | Detailed Findings | Appendix A | Checklist |
 |---------|-------------------|------------|-----------|
 | TP + Firm/Confirmed | Yes | No | Row with Confidence |
-| TP + Tentative | Only with `### Assumptions` | Optional duplicate note | Tentative |
+| TP + Tentative | **No** | **Yes** — missing proof named | Tentative (internal only) |
 | FP | **No** | **Yes** — table row with ADJ/gate reason | Do not list as open finding |
-| NMR | Tentative or Appendix A | If deferred | Tentative |
+| NMR | **No** | **Yes** — missing module/hop named | Tentative (internal only) |
 
 **Scan Attestation Summary** must include one line:
 

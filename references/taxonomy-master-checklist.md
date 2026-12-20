@@ -30,7 +30,7 @@ Status values for the Completeness & Residual Risk Register: `Covered (files rea
 | 22 | Cloud / Kubernetes | `iac-ci.md` § Kubernetes, § Terraform | `iac-misconfig-scan.md` | Not applicable if no manifests |
 | 23 | Dependencies / supply chain | `iac-ci.md` § CI/CD supply-chain row | dedicated SCA scanner outside this skill | **Out of scope**; Residual register only |
 | 24 | CI/CD | `iac-ci.md` § CI/CD pipelines | — | Not applicable if no pipeline files |
-| 25 | Containers | `iac-ci.md` § Dockerfile, § docker-compose | `container-image-scan.md` (image scan only when requested) | |
+| 25 | Containers | `iac-ci.md` § Dockerfile, § docker-compose | — | Dockerfile/compose source review only; image CVE scanning out of scope (v4.65) |
 | 26 | Memory safety / native | `c-cpp.md`, `rust.md` § Memory safety | — | Not applicable without native code |
 | 27 | Mobile | — | `mobile-sast-audit.md`, `deeplink-audit.md` | Not applicable without mobile triggers |
 | 28 | Protocol / auth-protocol (OAuth/OIDC flows, SAML, JWT alg confusion, WebSocket auth, gRPC reflection) | § Auth/session/JWT, Java § XML (SAML), Go § Auth (gRPC) | `jwt-deep-test.md`, `protocol-scans-graphql-ws-grpc.md` | |
@@ -41,4 +41,4 @@ Status values for the Completeness & Residual Risk Register: `Covered (files rea
 
 1. After Step 1 of `lang-packs/README.md`, copy this table into the register with one status cell per active pack.
 2. A row is `Covered` only when you name the files you read for it. Pattern zero-hits never count.
-3. For categories with no language-specific section (27 mobile, 23 SCA), follow the cross-cutting reference or mark the documented default status.
+3. For categories with no language-specific section (e.g. 27 mobile), follow the cross-cutting reference or mark the documented default status. Category 23 (dependencies) is out of scope — Residual register only (v4.65).

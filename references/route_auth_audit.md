@@ -18,6 +18,8 @@ Routes without SSO, Basic Auth, API keys, or HMAC can expose PII, allow state ch
 
 ---
 
+> **v4.77 — finding recall:** After inventory file coverage (`BATCH_EMPTY`), you MUST run **`finding-recall-gate.md` (G11)**. This audit fills `http-route-inventory.md` and `sensitive-route-verdicts.md`. Appendix D must list **all** unauthenticated routes, not an excerpt.
+
 ## Phase 1a: Enumerate Routes (code)
 
 ### Step 1 — Locate route files
@@ -80,15 +82,15 @@ Method | Path | Router file:line | Auth present | Bypass notes | Sensitive? (PII
 
 ---
 
-## Phase 1b: Live Verification — Burp MCP or terminal curl (MANDATORY for every AUTH candidate)
+## Phase 1b: Live Verification — Burp MCP or user-approved terminal curl
 
-**Rule:** Attempt live verification for **every** route in the AUTH inventory when an external host exists in code. Do **not** verify only "high impact" routes — validate **all** candidates.
+**Rule:** Craft a Burp PoC for **every** HTTP AUTH finding. If Burp MCP is available, use it for live verification only within the user's scope. If Burp MCP is unavailable, terminal `curl` requires the user's explicit approval; declining or omitting approval is a valid `Not Verified` outcome, not a failed review.
 
 ### Detect Burp MCP → curl fallback
 
 1. List MCP tools under `user-burp` (or project-configured Burp server name).
-2. If `send_http1_request` is available → **run live verification for each AUTH candidate** via Burp MCP.
-3. If absent → **do not install Burp** → **run `curl` in terminal** (Shell tool, `network` permission) per **`curl-dast-fallback.md`** for **each** candidate (same verdict matrix). **Executing curl is mandatory** — not optional documentation-only.
+2. If `send_http1_request` is available → use Burp MCP for in-scope live verification of each AUTH candidate.
+3. If absent → **do not install Burp**. Ask the user before any terminal `curl`; only after approval, run the crafted requests per **`curl-dast-fallback.md`**.
 4. If no external host in code → **Not Verified (no target host in code)** for all; still **mandatory Burp PoC** in every AUTH finding (see below).
 
 ### Verification request rules

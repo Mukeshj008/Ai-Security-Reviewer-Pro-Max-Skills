@@ -46,6 +46,8 @@ TLS: `&tls.Config{InsecureSkipVerify: true}`, `MinVersion` unset with old server
 
 ## Path / file / upload
 
+> Every hit here → run `../file-upload-path-traversal-audit.md`. `filepath.Join`/`Clean` do not confine; require `filepath.IsLocal` / `os.Root`. Export/PDF/email/query-concat sinks → `../output-generation-injection-audit.md`.
+
 | Vulnerable | Safe | FP trap |
 |-----------|------|---------|
 | `filepath.Join(base, user)` then `os.Open` — `Join` cleans `..` **but** keeps the result outside base | `filepath.Rel` check or `strings.HasPrefix(filepath.Clean(p), base+string(os.PathSeparator))`; Go 1.20+ `filepath.IsLocal(user)`; Go 1.24 `os.Root` | `http.FileServer(http.Dir(dir))` rejects `..` |
@@ -152,7 +154,7 @@ rg -n "^replace\s|=>\s*\.\./|GOFLAGS|GOINSECURE|GONOSUMDB|GOPRIVATE" --glob "{go
 | L29 | `concurrent map writes` (crash), shared state without `sync.Mutex`, check-then-act on balances without `SELECT … FOR UPDATE`/`clause.Locking`; run tests with `-race` | mutex/`sync.Map`, DB locks, atomic UPDATE | |
 | L30 | integer overflow when converting `int64`→`int32`/`uint`, float money, negative quantities, `strconv.Atoi` without bounds | bounds checks, integer minor units | |
 | L31 | `unsafe.Pointer` arithmetic, cgo (`import "C"`) buffer handling, `reflect.SliceHeader` misuse | avoid `unsafe`; see `c-cpp.md` for C code | safe Go is memory-safe (data races can still corrupt) |
-| L32 | `replace` directives to forks/local paths, `GOINSECURE`/`GONOSUMDB`/`GOFLAGS=-insecure`, `go get` of unpinned `@latest` in CI | `go.sum` committed, `GOFLAGS=-mod=readonly`, `GOPROXY` + sumdb | SCA opt-in |
+| L32 | `replace` directives to forks/local paths, `GOINSECURE`/`GONOSUMDB`/`GOFLAGS=-insecure`, `go get` of unpinned `@latest` in CI | `go.sum` committed, `GOFLAGS=-mod=readonly`, `GOPROXY` + sumdb | dependency CVEs out of scope (v4.65) |
 | L33 | gRPC without auth interceptor, `reflection.Register` in prod, gqlgen without complexity limit, `gorilla/websocket` `CheckOrigin: func(r) bool { return true }` | interceptors, `extension.FixedComplexityLimit`, origin check | |
 | L34 | `reflect.ValueOf(obj).MethodByName(user).Call(...)`, `plugin.Open` | explicit switch/map | |
 | L35 | ignored errors (`_ = err`) turning auth failures into success, nil-map writes / nil-pointer panics (DoS), loop-variable capture in goroutines (fixed in Go 1.22), `defer` in loops leaking fds, `time.After` leaks | handle every error, `errcheck` lint | |

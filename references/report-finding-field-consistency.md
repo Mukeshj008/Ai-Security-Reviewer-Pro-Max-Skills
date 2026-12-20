@@ -15,11 +15,12 @@ Mismatch or non-enumerated values break the register and confuse readers.
 |-------|---------------------|-------|
 | **Severity** | `Critical`, `High`, `Medium`, `Low`, `Info` | Title `[SEVERITY]` must match Classification |
 | **AI Verdict** | `TRUE POSITIVE`, `FALSE POSITIVE`, `FILTERED` | Optional ✅ prefix in prose; table = plain enum |
-| **Exploitable** | **`Yes`**, **`No`**, **`Hardening`** | **Never** Conditional, Partial, Depends, Yes (note) |
+| **Exploitable** | In **Detailed Findings:** **`Yes` only** (v4.68). Register may use `No` for closed items. **`Hardening`** → not in Detailed Findings | **Never** Conditional, Partial, Depends, Yes (note) |
 | **PoC** | `Yes`, `N/A` | Burp/curl available vs not HTTP-exploitable |
 | **Status** | Short phrase | e.g. `Verified in curl`, `Code confirmed`, `Not Verified (no target host in code)` |
 | **Source (full path)** | `` `repo/relative/path.ext:line` `` | Same string in Register + Classification |
 | **Sink (full path)** | `` `repo/relative/path.ext:line` `` or `—` | Same string in Register + Classification |
+| **Instances (N ≥ 2)** | Every row and every `#### Instance N` cites **`path:line`** verified by Read | No bare filenames, no “line 1909” without path; call sites list all related lines (e.g. `UserCard.js:138, 141, …`) |
 
 ---
 
@@ -67,8 +68,8 @@ rg "Exploitable.*\|" "$MD" | rg -v "\| Yes \||\| No \||\| Hardening \|"
 
 | AI Verdict | Exploitable typical |
 |------------|---------------------|
-| TRUE POSITIVE | Yes or Hardening |
-| TRUE POSITIVE (hardening gap) | Hardening |
+| TRUE POSITIVE (Detailed Finding) | **Yes** only |
+| TRUE POSITIVE (hardening gap) | **Appendix A / Residual** — not Detailed Findings (v4.68) |
 | FALSE POSITIVE / FILTERED | Do not appear in Register (Appendix A only) |
 
 **Dependency/SCA advisory:** out of scope for this skill. Do not add `SCA-NNN`; only first-party vulnerable usage with normal source-to-sink evidence can appear as VULN/AUTH/IAC/LEAK.

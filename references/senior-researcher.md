@@ -10,7 +10,7 @@ You must find **logical** defects:
 |------|---------|-------------|
 | **Logical** | Correct-looking code that an attacker can **abuse**: IDOR, workflow skip, race, mass assignment, privilege confusion, tenant mix-up, replay | AUTH, VULN (`Discovery: Researcher`) |
 
-Pattern catalogs **do not** find logical bugs. **Reading handlers and asking abuse questions does.**
+Pattern catalogs **do not** find logical bugs. **Reading handlers, asking abuse questions, and using your own security judgment does** (`autonomous-reasoning.md`).
 
 Read this after `exploration-first.md` only when the logical lane is active. Apply it to **every** app in that lane (not only payments). `business-logic-abuse-checklist.md` is extra when money/cart exists.
 
@@ -83,8 +83,12 @@ Ask these even when the code looks “clean.” **N/A only with a reason.**
 | LOG-13 | **Webhook identity** | Anyone can POST `/callback` and mark paid/verified. Signature over raw body? |
 | LOG-14 | **Batch / admin tooling** | Internal route, actuator, `/swagger`, TestSSO, seed admin in prod profile. |
 | LOG-15 | **Feature flag / mock** | `mockPayment`, `skipKyc`, `allowTestLogin` true in shipped config. |
+| LOG-16 | **Response-oracle step-up** | After OTP/MFA/payment PIN, does the **money/identity** endpoint re-read DB verification state? Or trust client flag / cached “verified” response? (`trust-boundary-fraud-audit.md` RESP-*) |
+| LOG-17 | **Payment status oracle** | Mark paid / ship / credit on client `status`, return URL, or webhook shape the user can trigger — without PSP row or signed callback? (`trust-boundary-fraud-audit.md` PAY-*) |
 
-Commerce/fintech: also run BUS-01…10 in `business-logic-abuse-checklist.md`.
+Commerce/fintech: run **BUS-01…20** in `business-logic-abuse-checklist.md` + **`trust-boundary-fraud-audit.md`**.
+
+Every authenticated app: run **LOG-16** at minimum (step-up and sensitive mutations).
 
 ---
 
@@ -105,7 +109,7 @@ Commerce/fintech: also run BUS-01…10 in `business-logic-abuse-checklist.md`.
 ## Output
 
 - Logic findings: `Discovery: Researcher` and a one-line **abuse case** in Description (“As user A, I …”).
-- Attestation: `Researcher-discovered findings: N` plus `Logic classes considered: LOG-01…15` (Covered / Residual / N/A).
+- Attestation: `Researcher-discovered findings: N` plus `Logic classes considered: LOG-01…17` (Covered / Residual / N/A) and `Trust-boundary fraud audit` row per `trust-boundary-fraud-audit.md`.
 - Session memory: note `logic_walked: module` and unread sensitive ops as Residual.
 
 **Burp PoC** for every HTTP AUTH/VULN (placeholder host allowed). Logic PoCs are the cheating request (other user’s id, extra field, skipped state) — not a generic GET `/`.

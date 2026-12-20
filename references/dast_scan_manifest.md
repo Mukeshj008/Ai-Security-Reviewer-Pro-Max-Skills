@@ -77,7 +77,7 @@ Only for **TRUE POSITIVE** candidates with HTTP surface. Read-only probes first.
 2. **Ask user permission** before any curl probe when external host exists (`dast-verification-flow.md`).
 3. If **approved** → run curl in terminal per **`curl-dast-fallback.md`** for AUTH + HTTP VULN candidates.
 4. If **declined** → no curl; every HTTP finding still has `### Burp Suite PoC`; Appendix C notes `Not run — Burp PoC only`.
-5. Install `curl` only if command not found (`dependency-install-policy.md`) **and** user approved probes.
+5. If `curl` is unavailable, do not install it as part of this skill; record `Not Verified (curl unavailable)` and retain the crafted Burp PoC.
 
 Document in report:
 

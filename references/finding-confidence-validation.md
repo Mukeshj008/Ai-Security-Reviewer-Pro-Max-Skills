@@ -14,18 +14,19 @@ Accuracy controls for **maximizing true positives while controlling false positi
 
 **Never** let Stage 2 reasoning prevent Stage 1 from *listing* a candidate. Recall happens first; precision is applied **per call site** (file+line or method+path), with evidence.
 
-**False positives never appear in Detailed Findings.** A rejected candidate must be in **Appendix A** with a named gate/ADJ reason (≥3 sentences) or remain **Tentative** with explicit gaps — see `ai-validate-precision-pass.md`.
+**False positives and hardening never appear in Detailed Findings.** A rejected or hardening-only candidate goes to **Appendix A** or the **Completeness & Residual Risk Register** / **Top Structural Risks** — see `ai-validate-precision-pass.md` (v4.68 no-noise).
 
 ---
 
 ## Fail-open policy (critical — prevents silent misses)
 
-When adjudication is **uncertain** (can't fully prove or disprove), you **must not** silently drop the candidate. Instead:
+When adjudication is **uncertain** (can't fully prove or disprove), you **must not** silently drop the candidate. Instead (v4.68 — prefer no noise in Detailed Findings):
 
-- Keep it as a finding at **Tentative** confidence, **or**
-- Record it in **Appendix A** with the explicit reason it could not be confirmed and what evidence would resolve it.
+- **Default:** **Appendix A** with failed gate / missing evidence — not a `VULN-*` row.
+- **Tentative / Needs Manual Review** — internal ledger only, then Appendix A with the named missing hop. Never Detailed Findings.
+- **Residual register** for policy gaps (rate limits at gateway, audit logging absent) with no code-proven exploit.
 
-A real vulnerability degraded to "no finding" with no trace is the worst outcome. Uncertainty → **surface it**, don't bury it.
+Uncertainty is surfaced in Appendix A or Residual — not as speculative Medium findings.
 
 **Exception — known-active CVE override:** Never suppress a candidate that matches a known-active exploited weakness pattern (e.g., Log4Shell-style JNDI lookup, deserialization gadget) just because it sits in a "utils/test" path. Flag for human review even if reachability is unproven.
 
@@ -41,8 +42,9 @@ A real vulnerability degraded to "no finding" with no trace is the worst outcome
 | **Firm** | Strong static evidence, G1–G5 pass, but no live verification (e.g., no reachable host) | Code confirmed / Not Verified |
 | **Tentative** | Plausible but missing a hop, control unclear, or reachability unproven | Not Verified — needs follow-up |
 
-- Report **Confirmed** and **Firm** in Detailed Findings.
-- Report **Tentative** in Detailed Findings only with explicit `### Assumptions`; otherwise list in Appendix A.
+- **Detailed Findings:** **Confirmed** and **Firm** only (v4.68).
+- **Tentative** → Appendix A or internal ledger only.
+- **Hardening / best-practice / missing audit logs** → never Detailed Findings; Residual or Top Structural Risks.
 - Add a **Confidence** column to the Security Verification Checklist.
 
 ---

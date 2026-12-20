@@ -21,6 +21,10 @@ This pack covers code that runs **in the browser**. Server-rendered templates be
 
 **mXSS:** sanitizing then mutating (sanitize → re-parse via `innerHTML` in another context, or sanitizer config allowing `<svg>/<math>` + `<style>`) — Tentative unless the flow is obvious.
 
+**Markdown-to-HTML pipelines (`marked.parse`, `markdown-it`, `showdown`):** `marked.parse(userText)` / `marked(x)` emits raw HTML (`<img onerror=...>`, `<script>`) by default unless sanitized **before or after** parsing with `DOMPurify` / `sanitizeText` / `sanitizeHtml`. **FP trap:** static locale/help JSON strings only, or `DOMPurify.sanitize(marked.parse(x))` verified on **this** call site.
+
+**Sanitizer asymmetry (SAST-EXT-12 / ASYMMETRY-ADJ-01):** When a component or module imports `sanitizeText` / `sanitizeHtml` / `DOMPurify` and applies it to one `dangerouslySetInnerHTML` path (e.g. bot answers), audit **every** sibling `dangerouslySetInnerHTML` / `innerHTML` call site in the same file/component (e.g. user questions, typing animations, ticket/card text). Skipping the sanitizer on a sibling path that receives user/API/CMS text is a confirmed/firm XSS finding; skipping it on a static compile-time literal is Appendix A (`ASYMMETRY-ADJ-01`).
+
 ## postMessage
 
 - `window.addEventListener('message', e => …)` without `e.origin` check → any frame can drive the handler. Handler sinks: DOM XSS, navigation, token storage.
@@ -34,13 +38,30 @@ This pack covers code that runs **in the browser**. Server-rendered templates be
 ## Secrets & data in the bundle
 
 - API keys, OAuth client secrets, private keys, internal URLs, `process.env.*` inlined by bundlers (`NEXT_PUBLIC_*`, `VITE_*`, `REACT_APP_*` are **public by design** — report only if the value is a real secret).
+- **Webpack `DefinePlugin` full `process.env` leak:** `new webpack.DefinePlugin({ 'process.env': JSON.stringify(process.env) })` serializes CI/server env vars into the public bundle (**FP trap:** safe if explicit allowlist object `REACT_APP_*` or only `NODE_ENV`/`HOST_ENV` keys are passed).
 - Source maps shipped to production (`devtool: 'source-map'` in prod, `*.map` in `build/`).
 - Tokens in `localStorage` (XSS-readable) vs `httpOnly` cookie — note risk, severity depends on XSS presence.
+- **Untrusted `localStorage` / `window.name` read into logic or URLs:** reading `localStorage.getItem('orgName'|'role'|'endpoint')` or `window.name` to switch API endpoints, bypass UI guards, or build redirect URLs (**FP trap:** benign UI preference like theme/language with no security/auth/URL impact).
 - PII / tokens in URLs (`?token=`, `?sso_token=`) → referrer and log leakage.
 
 ## Open redirect (client)
 
 `location.href = params.get('next')`, `router.push(query.redirect)` without same-origin check — `new URL(x, location.origin).origin === location.origin`.
+
+## Clickjacking (CWE-1021)
+
+Report only when **all** hold: the app has a page with a state-changing one-click action (pay, confirm transfer, change email, grant OAuth consent, delete account); no `frame-ancestors` CSP and no `X-Frame-Options` is set anywhere in repo (helmet `frameguard`, server headers, nginx/CDN config, `<meta>` is **not** valid for XFO/frame-ancestors); and no framebusting that blocks rendering. **CLICKJACK-ADJ-01 (Appendix A):** headers set at nginx/CDN/ingress in repo; app is designed to be embedded only by known parents and checks `window.top` origin before enabling actions; page has no state-changing action; action requires typed input/OTP (not a single click). Severity Low/Medium. Burp PoC: `N/A — UI redress` (provide minimal `<iframe>` PoC HTML).
+
+## Electron (desktop) renderer
+
+| Vulnerable | Safe | FP trap |
+|-----------|------|---------|
+| `new BrowserWindow({ webPreferences: { nodeIntegration: true } })`, `contextIsolation: false`, `sandbox: false`, `webSecurity: false`, `allowRunningInsecureContent: true` | defaults (Electron ≥12: `contextIsolation: true`, `nodeIntegration: false`) | only exploitable with an XSS/remote content source — pair with a rendered remote URL or XSS sink |
+| `loadURL(userOrRemoteUrl)` / `<webview>` with `nodeintegration`, `will-navigate`/`setWindowOpenHandler` not restricting origins | origin allow-list on navigation and new windows | `loadFile` of bundled local HTML |
+| `shell.openExternal(url)` with untrusted URL (→ `file:`, `smb:`, custom protocol RCE) | scheme allow-list `https:` | hardcoded URLs |
+| `contextBridge.exposeInMainWorld('api', { exec: (c) => … , readFile: (p) => … })` / `ipcMain.handle` executing arbitrary commands or paths from renderer | narrow, validated IPC methods; check `event.senderFrame.url` | |
+
+**ELECTRON-ADJ-01 (Appendix A):** insecure `webPreferences` only on a window that loads bundled local files with no remote content and no XSS sink; IPC handler takes only enum arguments.
 
 ## CSP / Trusted Types
 
@@ -50,7 +71,8 @@ Inline `<script>`/`eval` usage forces `unsafe-inline`/`unsafe-eval`; check the C
 
 ```bash
 G='--glob *.{js,jsx,ts,tsx,vue,svelte,html} -g !node_modules/** -g !dist/** -g !build/** -g !*.min.js'
-rg -n "dangerouslySetInnerHTML|v-html|\{@html|bypassSecurityTrust|nativeElement\.innerHTML|srcdoc" $G
+rg -n "dangerouslySetInnerHTML|v-html|\{@html|bypassSecurityTrust|nativeElement\.innerHTML|srcdoc|marked\.parse|markdown-it" $G
+rg -n "DefinePlugin\s*\(\s*\{\s*['\"]process\.env['\"]" --glob "webpack*.js" -g '!node_modules/**'
 rg -n "\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write" $G
 rg -n "\.(html|append|prepend|before|after|replaceWith)\s*\(|\\\$\(\s*[a-zA-Z_]" $G
 rg -n "eval\s*\(|new Function\s*\(|set(Timeout|Interval)\s*\(\s*['\"\`]" $G
@@ -60,6 +82,9 @@ rg -n "localStorage\.setItem|sessionStorage\.setItem" $G
 rg -n "(api[_-]?key|secret|private[_-]?key|client[_-]?secret)\s*[:=]" -i $G
 rg -n "devtool\s*:\s*['\"](source-map|eval)" --glob "*.{js,ts,cjs,mjs}" -g '!node_modules/**'
 rg -n "integrity=|crossorigin|<script[^>]+src=['\"]https?://" --glob "*.{html,jsx,tsx,vue}" -g '!node_modules/**'
+rg -n "frame-ancestors|X-Frame-Options|frameguard|window\.top\s*(!==|!=|===)" -g '!node_modules/**'
+rg -n "nodeIntegration|contextIsolation|webSecurity\s*:\s*false|sandbox\s*:\s*false|openExternal|exposeInMainWorld|ipcMain\.(handle|on)|setWindowOpenHandler|<webview" $G
+rg -n "(fetch|axios\.(get|post|put|delete|patch))\s*\(\s*[\`'\"][^\`'\"]*/api[^\`'\"]*(\\\$\{|['\"]\s*\+)" $G   # CSPT → file-upload-path-traversal-audit.md §1.5
 ```
 
 ## Class coverage index

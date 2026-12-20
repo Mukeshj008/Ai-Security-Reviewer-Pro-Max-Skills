@@ -362,9 +362,9 @@ Row 5 is a **keep-finding** reminder: unused dummy-token **parameter** that is n
 
 - [ ] Every SAST-OG-26 hit has documented **authority analysis** (who controls host/scheme/port).
 - [ ] Every SAST-OG-18 hit has **LDAP sink confirmation in file or callee chain** or LDAP-ADJ-01 exclusion.
-- [ ] **INJ/XSS/DESER/LOG/AUTH/XXE/XML/PRIV-ADJ-*** and **IDOR-ADJ-01 / AUTH-ADJ-02 / AUTH-ADJ-03 / AUTH-ADJ-04 / EXPLOIT-ADJ-01 / CORS-ADJ-01** applied when matching candidates exist.
+- [ ] **INJ/XSS/DESER/LOG/AUTH/XXE/XML/PRIV-ADJ-*** and **IDOR-ADJ-01 / AUTH-ADJ-02 / AUTH-ADJ-03 / AUTH-ADJ-04 / EXPLOIT-ADJ-01 / CORS-ADJ-01 / BL-ADJ-01 / LIFE-ADJ-01 / RATE-ADJ-01** applied when matching candidates exist.
 - [ ] Same safe `buildUrl()` / base-URL helper merged into one finding with instances, not N duplicate VULN IDs.
-- [ ] Builder not traced → **Tentative**, not Appendix A.
+- [ ] Builder not traced → **Appendix A** (not Detailed Findings unless injection/AUTH exception in `finding-confidence-validation.md`).
 
 ---
 
@@ -378,3 +378,53 @@ A dangerous line is not a finding if attacker input never arrives there.
 4. Namesake APIs are not the class: Redis `pipeline.exec` and `query.exec(callback)` are not command execution.
 5. Do not drop a second route with the same path as "never reached" until you have read this framework's `next()`. `next()` with no argument can fall through; `next('route')` skips to the next match on purpose.
 6. A worker table is a candidate. Promote it only after this gate. Otherwise Tentative, with the unread hop named.
+
+---
+
+## Precision ADJ gates for v4.62 code-detectable classes (zero-FP enforcement)
+
+Every candidate from the new v4.61/v4.62 sweeps **must** survive its matching ADJ gate before leaving the candidate ledger; otherwise it belongs **only** in Appendix A with the gate cited:
+
+| Gate | Class | Exclude to Appendix A (`Failed Gate: G3/G4`) unless proven |
+|------|-------|-----------------------------------------------------------|
+| **CACHE-ADJ-01** | Web cache poisoning / in-app cache key | HTTP: response sets `Cache-Control: private`/`no-store`, `Vary`/`proxy_cache_key` keys the reflected input, or pure JSON + `nosniff`. In-app: cached payload is public/global data OR key includes session `userId`/`tenantId`. |
+| **BRIDGE-ADJ-01** | WebView / `dsbridge` / JSInterface | WebView restricts navigation to hardcoded app-owned HTTPS origins AND bridge method only triggers benign UI state (back press, analytics, screen size) or validates args against a strict enum/schema before non-dangerous use. |
+| **LLM-ADJ-01** | OWASP LLM01–10 | Only report when an actual LLM SDK/prompt/tool/vector sink exists. Exclude static system prompts with no tool calls, browser proxies with server-side API keys, JSX `{text}` / schema-validated output, and public/tenant-filtered vector queries. (`OpenAI/` folder calling an internal FAQ REST backend ≠ LLM02/LLM06.) |
+| **VALIDATOR-ADJ-01** | `.includes()` / `.startsWith()` / regex URL/origin check | Exclude if substring/prefix check is followed immediately by `new URL(x).hostname` exact allowlist, or if input is used only for UI analytics/telemetry rather than CORS, redirect, SSRF, or auth decisions. |
+| **NAN-ADJ-01** | `parseInt` / `Number` coercion | Exclude if `!Number.isFinite(val)` / `isNaN(val)` check or strict schema validator (`z.number()`, `Joi.number()`) rejects invalid input **before** any inequality/math comparison. |
+| **ASYMMETRY-ADJ-01** | Sanitizer asymmetry / `marked.parse` | Exclude if the unsanitized sibling `dangerouslySetInnerHTML` / `marked.parse` call site only receives compile-time constant strings, static i18n keys, or data already sanitized upstream on **every** write/read path. |
+
+### v4.63 gates (`file-upload-path-traversal-audit.md`, `auth-flow-audit.md`, `cloud-storage-baas-audit.md`, `output-generation-injection-audit.md`, frontend/GraphQL additions)
+
+| Gate | Class | Exclude to Appendix A unless proven |
+|------|-------|-------------------------------------|
+| **PATH-ADJ-01** | Path traversal / Zip Slip / CSPT | Filename generated or DB-mapped; strict no-dot/no-slash regex; resolve + `startsWith(base + sep)` / `safe_join` / `send_from_directory` / `toRealPath().startsWith` / `filepath.IsLocal` on the **exact** path; `basename()` + fixed dir; build-time/CLI only. CSPT: value encoded with `encodeURIComponent` or id-regex, or request is non-sensitive GET. |
+| **UPLOAD-ADJ-01** | Insecure upload | Server-generated key + separate cookieless domain or `attachment` + `nosniff`; storage dir not mounted by any static route/nginx `location`; lowercase last-extension allow-list + generated name; `sharp`/Pillow without shell/user args ≠ RCE; missing size limit alone on internal admin = Low/Appendix A. |
+| **AUTHFLOW-ADJ-01** | Reset poisoning / token lifecycle / MFA | Link base from config/env; framework reset/MFA used unmodified (Django, Devise, Spring Security, Laravel broker, hosted IdP); host allow-list; token row binds the user being reset. |
+| **ENUM-ADJ-01** | User enumeration | Difference only in logs; authenticated admin endpoint; rate-limit/CAPTCHA on route; product-required signup uniqueness with rate limit. |
+| **TIMING-ADJ-01** | Timing-unsafe compare | Value not secret; bcrypt/argon2 `verify`; DB lookup by token; test code. |
+| **PRESIGN-ADJ-01** | Pre-signed URL / object key | Key from owner-filtered DB row; prefix enforced after rejecting `..`/encoded slashes; intentionally public asset; admin-only signer with role check. |
+| **BAAS-ADJ-01** | Firebase rules / Supabase RLS | Emulator/test rules; intentionally public read-only collection with writes denied; client SDK unused (backend Admin SDK only); public `apiKey`/anon key alone. |
+| **CSV-ADJ-01** | Formula injection | Numeric/enum/server values; cells prefixed; requester's own data only; machine-consumed output. |
+| **RENDER-ADJ-01** | HTML→PDF / headless | User fields auto-escaped **and** renderer cannot fetch attacker URLs / local files; static templates; client-side PDF (jsPDF/`window.print`). |
+| **MAIL-ADJ-01** | Email header/recipient | High-level mailer header setters; recipient fixed or caller's own; subject/name sanitized. |
+| **HPP-ADJ-01** | Parameter pollution | `URLSearchParams`/`params=`/`queryParam`/`encodeURIComponent`; value validated as number/UUID first; only display values affected. |
+| **GQL-BATCH-ADJ-01** | GraphQL alias/batch brute force | Resolver-level attempt counter/lockout; alias/cost limit plugin; non-sensitive operation. |
+| **CLICKJACK-ADJ-01** | Clickjacking | XFO/`frame-ancestors` at nginx/CDN/helmet; no one-click state change; action needs typed input/OTP. |
+| **ELECTRON-ADJ-01** | Electron renderer | Insecure prefs only on bundled local content with no XSS/remote source; IPC enum-only args. |
+
+### v4.67 gates (`business-logic-security-pack.md`, `auth-flow-audit.md` A7)
+
+| Gate | Class | Exclude to Appendix A (or Hardening) unless proven |
+|------|-------|---------------------------------------------------|
+| **BL-ADJ-01** | Business logic / state / rewards / bulk (`BL-*`) | Exclude if downstream DB/service enforces atomic `WHERE status = ? AND refundable >= ?`, optimistic `@Version` / `FOR UPDATE`, DB unique constraint, or server-side recalculation verified by Read. **Never** report non-security ops/reliability items (#42 hoarding, #46 queue order, #49 sync race, #50 lock leak, #60 missing audit logs without tampering). |
+| **LIFE-ADJ-01** | Lifecycle / disabled account / normalization (`BL-LIFE-*`) | Exclude if auth filter/interceptor verifies `user.status == ACTIVE` / `merchant.status == ACTIVE` / `roleVersion` from DB/replicated cache on every request, canonical normalization runs before both lookup and unique constraint, or stateless access JWT has short TTL (≤15m) with refresh tokens revoked on reset/disable. |
+
+### v4.68 — no-noise gates
+
+| Gate | Class | Exclude to Appendix A / Residual unless proven |
+|------|-------|------------------------------------------------|
+| **RATE-ADJ-01** | Missing rate limit / throttling | Generic “no `express-rate-limit`” on APIs; authenticated read-only routes; gateway/WAF limit config in repo; CAPTCHA on auth. **Finding only:** short fixed OTP/PIN verify with no attempt counter and no limit in repo + G4 brute-force path (`BUS-09` + `auth-flow-audit.md` A4). |
+| **HYGIENE-ADJ-01** | CI/deps hygiene (unpinned action, `npm install` in CI, missing lockfile) | No demonstrated workflow injection, secret exfiltration, or malicious install **in this repo’s** pipeline. Residual supply-chain note only (dependency CVEs already out of scope). |
+| **RECON-ADJ-01** | User enumeration / timing compare | `ENUM-ADJ-01` / `TIMING-ADJ-01` apply; no Detailed Finding when impact is “recon only” without G4 path to ATO or account takeover on a **financial** identifier + no rate limit. Default **Appendix A** or Low-worthy skip. |
+

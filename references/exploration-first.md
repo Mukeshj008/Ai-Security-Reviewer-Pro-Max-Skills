@@ -31,8 +31,11 @@ Explore this repository as a human AppSec reviewer would.
 7. Every candidate becomes Finding, Tentative, or Appendix A with a reason.
    Unread production files are not allowed. Test files are not a stop condition; name unread tests in Appendix B.
    Do not silent-PASS a production file by putting it in Residual and ending the turn.
-8. Do not claim Checks executed: 109 after a P0 slice.
-9. **v4.51 — Do not say “scan complete”** until `check_coverage_gate.py` exits 0 (`coverage-complete-gate.md`). P0 webhook/payment slices are order, not stop. Application modules (campaigns, UI, RBAC, channels, ads, AI) must be walked like everything else. Do not print CONTINUE LARGE-REPO.
+8. **Autonomous reasoning** — while reading, ask your own abuse questions (`autonomous-reasoning.md`).
+   Zero regex hits does not mean “nothing to think about.” Surprise, substitution, and composition bugs
+   count when code proves them.
+9. Do not claim Checks executed: 109 after a P0 slice.
+10. **v4.72 — No handoff until gate PASS** (`no-partial-handoff.md` + `coverage-complete-gate.md`). No chat findings or `*_security_report.*` while unread files remain. P0 slices are order, not stop. Do not print CONTINUE LARGE-REPO.
 ```
 
 Copy the block into your working notes. Also follow **`scan-modes.md`**. Load **`senior-researcher.md`** only when the logical lane is active. Do not replace reading with “run SAST-SECRET-01…12.”

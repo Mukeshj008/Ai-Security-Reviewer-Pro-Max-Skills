@@ -65,7 +65,7 @@ rg -n "(api[_-]?key|secret|client_secret|private_key)\s*[:=]" -i --glob "*.{swif
 | L29 | double-tap payment submission (server must be idempotent), shared mutable state across threads (Swift `actor` misuse, Kotlin coroutines) | idempotency keys server-side | |
 | L30 | client-side price/entitlement checks (in-app purchase validated only on device), jailbreak/root checks as the only control | server-side receipt validation | |
 | L31 | Swift `UnsafePointer`/`UnsafeMutableRawPointer`, ObjC C buffers, JNI/NDK native code → `c-cpp.md` | safe Swift/Kotlin APIs | |
-| L32 | CocoaPods/SPM/Gradle/pub deps unpinned, third-party SDKs with broad permissions, `Podfile` sources over HTTP | lockfiles (`Podfile.lock`, `Package.resolved`, `pubspec.lock`) | SCA opt-in |
+| L32 | CocoaPods/SPM/Gradle/pub deps unpinned, third-party SDKs with broad permissions, `Podfile` sources over HTTP | lockfiles (`Podfile.lock`, `Package.resolved`, `pubspec.lock`) | dependency CVEs out of scope (v4.65) |
 | L33 | GraphQL/WebSocket clients without TLS pinning; gRPC with plaintext channels (`ManagedChannelBuilder.usePlaintext()`) | TLS channels | |
 | L34 | `NSClassFromString(user)`/`performSelector(NSSelectorFromString(user))`, Android reflection `Class.forName(intentExtra)` | allow-list | |
 | L35 | `PendingIntent` mutable/implicit (hijack), sticky broadcasts, iOS pasteboard sharing (`UIPasteboard.general`), Flutter `MethodChannel` handlers trusting any caller, RN `originWhitelist={['*']}` | `FLAG_IMMUTABLE` explicit intents, local pasteboards, origin allow-lists | |

@@ -31,7 +31,6 @@ Risk Score = min(100, round(
 
 | Adjustment | Points | When |
 |------------|--------|------|
-| +10 | Any **KEV** reachable CVE | `kev-prioritization.md` |
 | +5 | Verified unauth **PII** (curl/Burp High) | AUTH/VULN verified |
 | −5 | All Critical/High remediated since baseline | `baseline-delta-report.md` |
 

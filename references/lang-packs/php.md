@@ -40,6 +40,8 @@
 
 ## Path / file / upload
 
+> Every hit here → run `../file-upload-path-traversal-audit.md` (U1 webroot + `.phtml/.php5/.phar` allow-list gaps are Critical). `mail()` headers, dompdf/mPDF, PhpSpreadsheet exports → `../output-generation-injection-audit.md`.
+
 | Vulnerable | Safe | FP trap |
 |-----------|------|---------|
 | `include("pages/" . $_GET['p'] . ".php")` (LFI; null byte only < 5.3.4) | allow-list map | |
@@ -144,7 +146,7 @@ rg -n "\"(post-install-cmd|post-update-cmd|pre-install-cmd)\"" --glob "composer.
 | L29 | balance updates without `lockForUpdate()`/transactions, file-based counters without `flock` | `DB::transaction` + `lockForUpdate`, atomic `UPDATE … SET x = x - ?` | |
 | L30 | type juggling: `==` with `"0e…"` magic hashes, `strcmp` with arrays (<8), `in_array` non-strict, `switch` loose, `intval` truncation, float money | `===`, `hash_equals`, `in_array(..., true)`, `bcmath` | |
 | L31 | N/A for PHP code; native extensions (`ext/*.c`) → `c-cpp.md`; FFI extension (`FFI::cdef`) with user data | disable FFI (`ffi.enable=0`) | |
-| L32 | `composer.json` scripts (`post-install-cmd`), unpinned `*`/`dev-master`, VCS repositories, `composer install` without lock | `composer.lock` + `--no-scripts` in CI where possible | SCA opt-in |
+| L32 | `composer.json` scripts (`post-install-cmd`), unpinned `*`/`dev-master`, VCS repositories, `composer install` without lock | `composer.lock` + `--no-scripts` in CI where possible | dependency CVEs out of scope (v4.65) |
 | L33 | Lighthouse/webonyx GraphQL without depth/complexity limits or `@can` guards; Ratchet/Laravel WebSockets channels without auth (`routes/channels.php` returning true) | `QueryDepth`/`QueryComplexity` rules, channel auth callbacks | |
 | L34 | `new $className()` from input, `call_user_func([$obj, $_GET['m']])`, `ReflectionClass($user)` | allow-list | |
 | L35 | register_globals-style `extract()`, `$$var` variable variables from input, `parse_str` overwriting vars, `null` from failed functions used in `==` checks | explicit assignment, strict types (`declare(strict_types=1)`) | |

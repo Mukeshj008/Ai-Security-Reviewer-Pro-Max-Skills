@@ -2,7 +2,7 @@
 
 Every `security_report.md` must document **which matrices were executed** and **which AI agent/backend performed each scan layer**. One session agent performs every layer. No shard workers.
 
-**Report contract:** `report-output-spec.md` (v4.14)
+**Report contract:** `report-output-spec.md`
 
 ---
 
@@ -12,12 +12,12 @@ Every `security_report.md` must document **which matrices were executed** and **
 **Report ID:** SEC-[YYYYMMDD]-[XXXX]
 **Generated:** [ISO date]
 **Project:** [Name]
-**Skill Version:** AI Security Reviewer v4.14
+**Skill Version:** AI Security Reviewer v4.65.0
 **Scan Agent:** [Cursor agent model slug — e.g. claude-opus-4-8-thinking-high]
 **AI Validation Agent:** [Same as Scan Agent unless user specified otherwise]
 **Graph Backend:** Cursor native AI (`/graphify .`) OR tree-sitter AST-only (`graphify extract`) OR `rg + manual trace (graphify not installed)`
 **DAST Backend:** Burp MCP (`user-burp`) | curl (terminal — Burp MCP not present) | Not run (no host in code)
-**Method:** agent-native SAST · DAST · ARCH (no scan scripts · single agent) · SCA only when explicitly requested
+**Method:** agent-native SAST · DAST · ARCH (no scan scripts · single agent · first-party code only)
 ```
 
 **Rules:**
@@ -36,13 +36,11 @@ Add **`## Scan Agent & Backend Attribution`** after Executive Summary:
 
 | Layer | Scan Agent / Backend | Tooling | Output |
 |-------|----------------------|---------|--------|
-| **Dependency bootstrap** | [Scan Agent] | dependency-install-policy.md | Appendix F Phase 0a |
 | Application context | [Scan Agent] | manual-code-review.md Phase −1 | internal notes |
 | Attack surface | [Scan Agent] + graphify or rg | `graphify query` OR rg recon | — |
-| SAST (109 checks) | [Scan Agent] | rg per manifests + reachability | internal scan log |
+| SAST (94 checks) | [Scan Agent] | rg per manifests + reachability | internal scan log |
 | Extended category scans | [Scan Agent] | extended-category-scans.md | internal |
 | Vulnerability coverage | [Scan Agent] | vulnerability-coverage-overview.md | Coverage Overview |
-| SCA / CVE | [Scan Agent] | OSV API + npm audit + reachability | SCA section |
 | IaC | [Scan Agent] | iac-misconfig-scan.md rg | IAC findings |
 | ARCH / STRIDE | [Scan Agent] | security-architect.md | Top Structural Risks (≤3) |
 | AUTH audit | [Scan Agent] | route_auth_audit.md | Appendix D |
@@ -62,20 +60,18 @@ Add **`## Scan Agent & Backend Attribution`** after Executive Summary:
 | Matrix ID | Name | Rows | Executed | PASS | FINDING | Notes |
 |-----------|------|------|----------|------|---------|-------|
 | MX-VERIFY | Security Verification Checklist | K | K | — | K | User-facing |
-| MX-COV | Vulnerability coverage (internal) | 109 | X | — | — | Layer toggle |
-| MX-SCA | Dependency/CVE SCA | N/A | 0 | — | — | out of skill scope; use dedicated SCA scanner |
+| MX-COV | Vulnerability coverage (internal) | 94 | X | — | — | Layer toggle |
 | MX-F | Phase execution log | 14 | X | X | 0 | Appendix F |
 ```
 
 | Matrix ID | Source | What it attests |
 |-----------|--------|-----------------|
 | **MX-VERIFY** | `report-findings-verification-register.md` | Checklist row count = findings |
-| **MX-COV** | `internal-scan-log.md` | 109 checks — internal only |
-| **MX-SCA** | N/A | Dependency/CVE SCA is out of skill scope; Residual register only |
+| **MX-COV** | `internal-scan-log.md` | 94 first-party checks — internal only |
 | **MX-F** | Phase log | Appendix F |
 | **MX-D** | `route_auth_audit.md` | Appendix D inventory |
 
-**Not in user report:** MX-E (full 109-row matrix), MX-I (platform checklist), MX-G (full architecture appendix).
+**Not in user report:** MX-E (full 94-row matrix), MX-I (platform checklist), MX-G (full architecture appendix).
 
 ---
 

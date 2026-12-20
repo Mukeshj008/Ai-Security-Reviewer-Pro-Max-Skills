@@ -59,6 +59,8 @@ TLS: `requests.get(..., verify=False)`, `ssl._create_unverified_context()`, `url
 
 ## Path / file / upload
 
+> Every hit here → run `../file-upload-path-traversal-audit.md` (bypass table §1.3, U1–U12, archives, image/doc processors). Note `os.path.join(base, '/abs')` discards `base`. CSV/PDF/email/LaTeX/query-concat sinks → `../output-generation-injection-audit.md`.
+
 | Vulnerable | Safe | FP trap |
 |-----------|------|---------|
 | `open(os.path.join(BASE, user))` — absolute `user` **replaces** BASE in `os.path.join` | `p = (BASE / user).resolve(); p.is_relative_to(BASE.resolve())` (3.9+) | `os.path.basename(user)` before join is safe for traversal |
@@ -189,7 +191,7 @@ rg -n "graphene|strawberry|ariadne|websocket|channels\.|grpc\." $G
 | L29 | read-modify-write without `select_for_update()`/`F()` expressions; check-then-create without unique constraint; Celery task double-execution; GIL does not prevent races across processes | `transaction.atomic` + `select_for_update`, `F('balance') - x`, idempotency keys | |
 | L30 | float money (`float(amount)`), negative quantities, trusting client totals, `int()` of huge strings (CVE-2020-10735 DoS, limited since 3.11) | `Decimal`, server recompute, bounds | |
 | L31 | `ctypes`/`cffi` pointer use, C extensions (→ `c-cpp.md`), `memoryview` of freed buffers in extensions | — | pure Python is memory-safe |
-| L32 | unpinned `requirements.txt`, `pip install` without hashes, `setup.py` executing code at install, `--extra-index-url` dependency confusion, typosquats | pinned + `--require-hashes`, single index | SCA opt-in |
+| L32 | unpinned `requirements.txt`, `pip install` without hashes, `setup.py` executing code at install, `--extra-index-url` dependency confusion, typosquats | pinned + `--require-hashes`, single index | dependency CVEs out of scope (v4.65) |
 | L33 | Graphene/Strawberry introspection on, no depth limit, resolver auth missing; Django Channels consumers without auth/origin (`AllowedHostsOriginValidator`); gRPC without interceptor auth | depth limit, `AuthMiddlewareStack`, origin validator | |
 | L34 | `getattr(module, user)()`, `globals()[user]`, `importlib.import_module(user)`, `pickle` find_class | allow-list dispatch | |
 | L35 | `assert` used for auth checks (stripped with `-O`); mutable default args shared across requests; `is` vs `==` on strings; `tempfile.mktemp`; `zipfile` path trust; `format_map` attribute access | explicit `if … raise`, `mkstemp` | |

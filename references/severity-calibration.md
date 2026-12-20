@@ -6,7 +6,7 @@
 
 | Field | Question it answers | Affects severity? |
 |-------|---------------------|-------------------|
-| **Confidence** (`finding-confidence-validation.md`) | How sure are we the flaw exists? (Confirmed / Firm / Tentative) | **Tentative only** → Medium max (uncertainty, not DAST) |
+| **Confidence** (`finding-confidence-validation.md`) | How sure are we the flaw exists? (Confirmed / Firm; Tentative is internal only) | Detailed Findings require Firm/Confirmed |
 | **Verification / DAST status** | Did Burp/curl confirm live behavior? (`Verified in Burp` / `Not Verified` / …) | **No** — report separately; never downgrade severity because live probe was skipped or inconclusive |
 | **Exploitable** (`report-finding-field-consistency.md`) | Can it be triggered in production? (Yes / No / Hardening) | **Yes** — via Exploitability factor |
 | **Impact Assessment** (`report-impact-assessment.md`) | If triggered, what is harmed? (CIA + Business table) | **Yes** — Impact factor |
@@ -43,7 +43,7 @@ Align with **Exploitable** + G4, but rate trigger ease:
 |-------|------|
 | **Trivial** | Single request; no auth; default deploy; PoC works as-is |
 | **Practical** | Achievable with documented steps; may need known config (repo slug, branch name) |
-| **Conditional** | Requires specific env (empty secret, DEBUG, feature flag) — maps to **Exploitable: Hardening** |
+| **Conditional** | Requires specific env (empty secret, DEBUG, feature flag) — Appendix A / Residual, not a Detailed Finding |
 | **Impractical** | Theoretical only; G4 fails → Appendix A |
 
 ### 3. Exposure (X) — who can reach the attack surface?
@@ -138,7 +138,7 @@ Apply when the finding is **missing or broken authentication** (no session/JWT/A
 | **Staging / preprod / QA** profile or shared non-prod host with real-shaped secret | **High** or **Medium** | **High** if same secret reused in prod or artifact ships to prod-like env; else **Medium** |
 | **Local / dev-only** profile (`local`, `dev`, `docker-compose` not in prod path), or developer machine defaults | **Medium** | Step 1 **Exposure: Local** cap still applies |
 | **Test fixtures** under `tests/`, `*Test*`, `__mocks__` with obvious dummy (`changeme`, `password123`, `YOUR_*_HERE`) | **Low** or Appendix A | Skip per `secrets-patterns.md` when clearly non-production |
-| Pattern match only; cannot confirm prod path or real credential shape | **Medium** max (Tentative) | Confidence Tentative cap stacks |
+| Pattern match only; cannot confirm prod path or real credential shape | **Do not report** | Appendix A / Residual; not a credential finding |
 
 **Impact note:** Secret exposure can rate **Impact: Severe** in `### Impact Assessment` (credential theft, DB access) — that does **not** override this cap. **Severity** for hardcoded secrets stays **High** or **Medium** per table above.
 
@@ -185,15 +185,13 @@ Common cases (including when **Not Verified**):
 
 - Impact **Medium** with Practical exploitability
 - **Exposure: Local** (Step 1 cap)
-- **Exploitable: Hardening** / Conditional exploitability
-- **Confidence: Tentative** (Step 1 cap)
 - Gateway **may** block live probe — severity still from code + four factors if Firm
 
 ### Step 5 — Low
 
-- Impact Low/Medium + Hardening + Local exposure
-- Defense-in-depth gaps with effective compensating controls **verified** in repo
-- Prefer Appendix A if G4 fails
+- Confirmed, attacker-triggerable Low impact with no effective compensating control
+- Defense-in-depth or Hardening gaps go to Appendix A / Residual, not Detailed Findings
+- If G4 fails, always use Appendix A
 
 ### Step 6 — Adjustments (not DAST)
 
@@ -214,7 +212,7 @@ Common cases (including when **Not Verified**):
 |-----------|----------|------------------------------|
 | High/Severe impact + Practical exploit + Public/Internal exposure + Firm | **High**–**Critical** (per Step 2–3) | `Not Verified` or `Verified in Burp` — **does not change severity** |
 | Medium impact or Local exposure | **Medium** | Any verification status |
-| Read-only `/health` / `/ready` / `/status` / liveness (no secrets, no PII) | **Low** AUTH-NNN — **still a finding** (never Appendix D–only); **AUTH-ADJ-03** — never standalone High/Critical | Any verification status |
+| Read-only `/health` / `/ready` / `/status` / liveness (no secrets, no PII) | **Appendix A** (`AUTH-ADJ-03`) — no material security impact | Any verification status |
 | Unauth data route + live `200 []` / empty orders, no foreign fields | **AUTH Medium–High** by handler privilege (ops/refund/PNR vs catalog); **not** Critical BOLA | Verified reachability ≠ Confirmed data-exfil |
 
 Mandatory **Burp PoC** for every AUTH finding regardless of severity or verification status.
@@ -224,7 +222,7 @@ Mandatory **Burp PoC** for every AUTH finding regardless of severity or verifica
 | Condition | Severity / disposition |
 |-----------|------------------------|
 | Attacker ID is query key **and** response has foreign object fields (or live PII/PFI) | **High**–**Critical** per Steps 2–3 |
-| Live `200 []` / empty collection, no victim fields | **Not Confirmed BOLA** — AUTH if unauth; IDOR **Tentative** (AUTH-ADJ-02) |
+| Live `200 []` / empty collection, no victim fields | **Not Confirmed BOLA** — Appendix A; AUTH only if a sensitive operation is code-proven reachable |
 | Lookup+response bound to token subject; request `userId` unused | **Appendix A G3** IDOR-ADJ-01 — not a VULN |
 | Dummy SSO / unused `order_id` / dead next hop | **Appendix A G4** EXPLOIT-ADJ-01 |
 
@@ -241,7 +239,7 @@ Mandatory **Burp PoC** for every AUTH finding regardless of severity or verifica
 |-----------|----------|
 | Prod Dockerfile/K8s exposes admin/actuator/secrets | **High**–**Critical** by Impact (misconfig — not LEAK cap) |
 | `docker-compose.yml` local Mongo, no auth | **Medium** max (Exposure Local) |
-| Container runs as root | **Medium** (amplifier) |
+| Container runs as root | **Residual / Top Structural Risk** unless combined with a code-proven container escape or host-resource exposure |
 | Hardcoded secret in config/source (`LEAK-NNN`, SAST-SECRET) | **High** or **Medium** only — **never Critical** (hardcoded-credentials cap) |
 
 ---
@@ -273,7 +271,7 @@ Place **after** `### Impact Assessment`, **before** `### Assumptions`:
 
 ```
 impact=..., exploitability=..., exposure=..., complexity=...,
-severity=..., severity_cap=tentative|local-exposure|hardening|none,
+severity=..., severity_cap=local-exposure|leak|webhook-auth|none,
 confidence=..., verification_status=..., dast_status=..., rationale=one line
 ```
 
@@ -300,7 +298,7 @@ confidence=..., verification_status=..., dast_status=..., rationale=one line
 - [ ] `### Severity Rationale` present with four factors + Severity row
 - [ ] Title `[SEVERITY]` matches Rationale + Checklist + Classification
 - [ ] **No** severity chosen because of Not Verified / skipped curl / no host
-- [ ] Step 1 caps honored (Tentative, Local, Hardening, **hardcoded-credentials**, **internal/webhook/cron AUTH**); **quantum-only crypto excluded**
+- [ ] Step 1 gates/caps honored (Firm/Confirmed only, Exploitable Yes, Local, **hardcoded-credentials**, **internal/webhook/cron AUTH**); **quantum-only crypto excluded**
 - [ ] No **LEAK-NNN** / SAST-SECRET finding labeled **Critical**
 - [ ] Verification Status / DAST Status populated separately from Severity
 
