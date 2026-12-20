@@ -47,7 +47,7 @@ Common second-order sinks:
 | Second-order SQLi | Stored JSON/filter values later concatenated into SQL |
 | Queue auth confusion | Consumer trusts message headers/user IDs without producer auth |
 | Poisoned events | Attacker can enqueue malformed/privileged messages |
-| Worker SSRF | Stored URL later fetched by job |
+| Worker SSRF | Stored URL later fetched by job — adjudicate with **`blind-ssrf-audit.md`** + **SSRF-ADJ-01-BLIND** (almost always blind) |
 | Stored template injection | Template/body stored then rendered later |
 | File import abuse | CSV/Excel/file fields become SQL/shell/path values |
 | Cron activation abuse | User can create/activate job that later runs with service privileges |

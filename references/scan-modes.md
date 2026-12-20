@@ -48,6 +48,7 @@ Load a reference only when its lane is active. In **both**, load each file once 
 - `spa-bff-surface-audit.md` when the repo has **no in-repo HTTP server** but `src/**` contains `httpFetch` / `getApiUrl` (mandatory for React/Vue SPAs)
 - `deeplink-audit.md` when inventory lists `DeeplinkWrapper`, `OpenDeeplinkFromUrl`, `featuretype=openlink`, or `deeplink-audit.md` grep triggers — **static lane** may publish open-redirect/openlink; logical lane pairs with session-in-URL rows
 - **`learning/bb-critical-static-code-signals.md`** + **`learning/exploit-db-code-review-mapping.md`** after active lang packs (v4.81 — critical emphasis)
+- **`blind-ssrf-audit.md`** when outbound HTTP clients exist in first-party code (mandatory with `bb-ssrf-egress` on logical/both; static lane runs blind pass on all SSRF sinks)
 
 **Logical lane** — read `references/scanner-blind-spots.md`. Also load, once, only when the repo triggers them:
 
@@ -58,6 +59,8 @@ Load a reference only when its lane is active. In **both**, load each file once 
 - `credential-surface-inventory.md` (always)
 - `data-exfiltration-log-sink-audit.md`, `trust-integrity-failopen-audit.md`, `module-parity-walk.md` when triggered (see archetype brief table)
 - `idor-bola-audit.md`, `authorization-privilege-escalation-audit.md`, `per-method-auth-audit.md` (effective route, not a missing local annotation)
+- **`policy-engine-authz-audit.md`** when Casbin/Oso/Cerbos/Cedar/Pundit/DRF/SpiceDB/RLS migrations detected
+- **`rpc-authz-matrix.md`** when gRPC, tRPC, or Connect detected (with `protocol-scans-graphql-ws-grpc.md`)
 - `business-logic-abuse-checklist.md` (BUS-01…20), `business-logic-security-pack.md` (confirmed-security BL-001…BL-070 & 8 semantic analyzers when financial/workflow/reward/lifecycle logic exists), **`business-logic-threat-scenarios.md`** (same trigger — numbered app-specific scenarios → hypothesis backlog; **single agent only**), **`trust-boundary-fraud-audit.md`** (mandatory on **every** logical/both walk — payment manipulation, response-oracle OTP bypass, client trust / fraud boundaries), `async-second-order-audit.md`, `jwt-deep-test.md`, `protocol-scans-graphql-ws-grpc.md`
 - `auth-flow-audit.md` for login, reset, OTP/MFA, identity-change, response-oracle step-up (**A9**), or HMAC/API-key verification flows
 - `cloud-storage-baas-audit.md` for S3/GCS/Azure storage, presigned/SAS URL, Firebase, or Supabase code/rules

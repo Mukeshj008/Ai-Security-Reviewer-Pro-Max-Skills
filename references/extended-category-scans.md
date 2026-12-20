@@ -536,7 +536,7 @@ If `@RestController` exists in a module **and** the SecurityFilterChain `rg` is 
 
 **Mandatory when Spring detected:** every hit above that reaches a reachable HTTP path or secret store → candidate ledger entry (Finding / Tentative / Appendix A). Do not skip because "gateway protects it."
 
-**SSRF hits:** trace URL builder until authority source found (or **Tentative**). Config base + **`pathSegment`/`queryParam` only** (not `.path(userInput)`) → Appendix A **G3**. Feign `@Url` user URL → Finding. Redirect chain → Tentative/Low (SSRF-ADJ-01-F).
+**SSRF hits:** trace URL builder until authority source found (or **Tentative**). Config base + **`pathSegment`/`queryParam` only** (not `.path(userInput)`) → Appendix A **G3**. Feign `@Url` user URL → Finding. Redirect chain → Tentative/Low (SSRF-ADJ-01-F). Response body discarded → **`blind-ssrf-audit.md`** + **SSRF-ADJ-01-BLIND** (still **Firm** when egress proven).
 
 ### §19.2 Node.js
 

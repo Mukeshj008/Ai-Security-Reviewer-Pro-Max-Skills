@@ -54,6 +54,7 @@ Use **`trust-boundary-fraud-audit.md`** seeds first; add payment amount/status o
 |------|-----------|
 | Mass assignment | DTO binding accepts privileged fields? |
 | IDOR | Object id from user input without ownership check? |
+| Blind SSRF | Outbound fetch uses user URL but discards body / async / worker replay? (`blind-ssrf-audit.md`) |
 
 ---
 

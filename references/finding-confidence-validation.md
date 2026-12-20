@@ -110,6 +110,8 @@ Before Confirmed/Firm SSRF:
 4. Fixed authority + redirect chain → **Tentative/Low** (SSRF-ADJ-01-F), not Appendix A.
 5. Merge multiple safe `buildUrl()` call sites → one finding with instances, not duplicate IDs.
 6. Builder not traced → **Tentative**, not Appendix A (fail-open).
+7. **Blind SSRF:** response body not returned to attacker — run `blind-ssrf-audit.md` + **SSRF-ADJ-01-BLIND**. **Do not** require reflected URL in response for **Firm**; require OOB for **Confirmed** unless static proof of internal-only side effect.
+8. Second-order: URL stored then fetched in worker → trace **both** write and read paths; label blind if worker discards body.
 
 ### CWE-639 (IDOR/BOLA) — mandatory micro-rubric addendum
 

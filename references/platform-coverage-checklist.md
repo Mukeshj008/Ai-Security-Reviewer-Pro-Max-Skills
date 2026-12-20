@@ -42,7 +42,7 @@ Use for **agent attestation** (internal). **v4.15:** Optional **Appendix I** in 
 |-------|------|------|----------------|-----------|
 | Missing ownership validation | ✓ | ✓ | **Partial** | route_auth_audit, extended §4 IDOR |
 | Missing RBAC | ✓ | ✓ | **Partial** | SAST-OG-12, route auth |
-| Missing ABAC | ✓ | — | **Manual** | — |
+| Missing ABAC | ✓ | — | **Partial** | `policy-engine-authz-audit.md` when Casbin/Oso/Cerbos/Pundit/DRF/RLS |
 | Insecure role comparison | ✓ | — | **Partial** | rg + manual |
 | Client-side authz | ✓ | ✓ | **Partial** | SAST-OG-12 |
 | BOLA/IDOR | — | ✓ | **Partial** | extended §4, Burp |
@@ -69,16 +69,19 @@ Use for **agent attestation** (internal). **v4.15:** Optional **Appendix I** in 
 | Check | SAST | DAST | Skill coverage |
 |-------|------|------|----------------|
 | Rate limiting logic | ✓ | ✓ | **Partial** | manual + DAST |
-| API version validation | ✓ | — | **Gap** | Manual |
-| Mass assignment / schema validation / pagination | ✓ | ✓ | **Partial** | SAST-OG-19, extended |
-| GraphQL introspection/batching | — | ✓ | **Gap** | Manual when GraphQL present |
+| API version validation | ✓ | — | **Partial** | API-BB / `bb-api-critical`, BB-RX version registry |
+| Mass assignment / schema validation / pagination | ✓ | ✓ | **Partial** | SAST-OG-19, extended, AUTH-BB-008 |
+| GraphQL introspection/batching | — | ✓ | **Partial** | `protocol-scans-graphql-ws-grpc.md`, GQL-BATCH-ADJ-01 |
+| gRPC / tRPC per-RPC authZ | ✓ | — | **Partial** | `rpc-authz-matrix.md` |
 | Swagger/Actuator exposure | — | ✓ | **Partial** | iac + burp host discovery |
 
 ### SSRF
 
 | Check | SAST | DAST | Skill coverage |
 |-------|------|------|----------------|
-| User-controlled URL fetch / missing allowlist | ✓ | ✓ | **Full/Partial** | SAST-OG-26, extended §7, Burp SSRF templates |
+| User-controlled URL fetch / missing allowlist | ✓ | ✓ | **Full/Partial** | SAST-OG-26, extended §7, SSRF-BB-001…015, Burp SSRF templates |
+| Non-HTTP schemes / gRPC dial / cloud endpoint SSRF | ✓ | — | **Partial** | SSRF-BB-011…014, lang packs L09 |
+| Blind SSRF (no response reflection) | ✓ | ✓ | **Partial** | `blind-ssrf-audit.md`, SSRF-ADJ-01-BLIND, OOB Burp PoC |
 
 ### Misconfiguration
 

@@ -13,6 +13,7 @@ Read this file when executing Phase 7 (DAST). Companion refs: `burp-host-discove
 3. **Never probe `localhost` / `127.0.0.1`**.
 4. **curl requires explicit user permission** — do not run network probes silently.
 5. Non-HTTP findings (`LEAK-NNN` config secrets, `IAC-NNN`) → `Burp PoC: N/A — not HTTP-exploitable`.
+6. **Blind SSRF** (`blind-ssrf-audit.md`) — Burp PoC **must** still include Collaborator/canary URL; Live status **Confirmed** only on OOB hit; **Firm** + **Not Verified** is valid when code proves blind egress.
 
 ---
 

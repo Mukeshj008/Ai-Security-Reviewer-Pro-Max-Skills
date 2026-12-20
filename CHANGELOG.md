@@ -4,6 +4,28 @@ All notable changes to **AI Security Reviewer Pro Max Skills** are documented he
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.84.1] — 2026-12-20
+
+### Added — blind SSRF detection
+
+- **`references/blind-ssrf-audit.md`** — fire-and-forget, status-only, worker/stored URL; G4 without reflected body; OOB PoC rules.
+- **`SSRF-ADJ-01-BLIND`** in `precision-false-positive-adjudication.md`.
+- **SSRF-BB-016…018** — blind egress, ping/preview, error-based enumeration.
+- Wired: `scan-modes.md`, `SKILL.md`, `finding-confidence-validation.md`, `effective-controls-catalogue.md`, `burp_poc_templates.md`, `dast-verification-flow.md`, `async-second-order-audit.md`, `manual-code-review.md`.
+
+## [4.84.0] — 2026-12-20
+
+### Added — authZ & SSRF hardening (code-detectable gaps)
+
+- **`references/rpc-authz-matrix.md`** — per-RPC / per-tRPC procedure matrix; artifact `.security-review/rpc-authz-matrix.md`; lane field `rpc_authz_matrix`.
+- **`references/policy-engine-authz-audit.md`** — Casbin, Oso, Cerbos, Cedar, Pundit, DRF, SpiceDB, Postgres RLS bypass vs migrations.
+- **AUTH-BB-008…011** — list/search/export tenant leak, field-level serializer leak, RLS bypass, impersonation.
+- **SSRF-BB-011…015** — gRPC dial, cloud `endpoint_url`, ES/Grafana remote import, non-HTTP schemes, WebSocket client.
+
+### Changed
+
+- `protocol-scans-graphql-ws-grpc.md`, `scan-modes.md`, `SKILL.md` Phase A, `learning-corpus-integration.md`, `bb-master-catalog.md`, `platform-coverage-checklist.md`, `lane-completeness-gate.md`.
+
 ## [4.83.0] — 2026-12-20
 
 ### Added — P0 agent supply-chain + P1 LLM runtime rows

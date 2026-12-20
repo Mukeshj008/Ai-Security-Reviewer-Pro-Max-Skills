@@ -4,10 +4,10 @@ All IDs are for **code-review** hunting and **training evals**. Adjudication sti
 
 | Family | File | Count | Net-new vs skill (approx.) |
 |--------|------|------:|----------------------------|
-| AUTH-BB | `bb-authz-bypass-code-signals.md` | 7 | 5–7 |
+| AUTH-BB | `bb-authz-bypass-code-signals.md` | 11 | list/export, field leak, RLS bypass, impersonation |
 | PAY-BB | `bb-payment-fintech-code-signals.md` | 12 | 2–4 |
 | OAUTH-BB | `bb-oauth-oidc-code-signals.md` | 10 | 6–8 |
-| SSRF-BB | `bb-ssrf-egress-code-signals.md` | 10 | 4–6 |
+| SSRF-BB | `bb-ssrf-egress-code-signals.md` | 18 | blind fire-and-forget, ping/preview, error-based + v4.84 |
 | HOST-BB / SESS-BB | `bb-host-cache-session-code-signals.md` | 11 | 8–10 |
 | API-BB | `bb-api-critical-code-signals.md` | 10 | 6–8 |
 | CRIT-BB | `bb-critical-static-code-signals.md` | 12 | labeling + CI/version drift |
@@ -17,7 +17,7 @@ All IDs are for **code-review** hunting and **training evals**. Adjudication sti
 | Trends | `bb-platform-trend-index.md` | 10+ | priority |
 | AGENT-BB | `agent-supply-chain-code-signals.md` | 12 | editor/MCP/skill supply-chain (v4.83) |
 
-**Total labeled patterns:** ~**137** (hypothesis seeds counted once).
+**Total labeled patterns:** ~**148** (hypothesis seeds counted once).
 
 **Load path:** `references/learning-corpus-integration.md`
 

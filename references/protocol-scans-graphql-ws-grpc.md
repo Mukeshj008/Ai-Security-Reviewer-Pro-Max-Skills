@@ -53,6 +53,18 @@ rg -n "WebSocket|ServerEndpoint|Handshake|STOMP" --glob "**/*.java"
 | Reflection enabled | `rg "ServerReflection|protoReflection"` |
 | TLS / mTLS | `rg "usePlaintext|InsecureChannel"` |
 | Auth interceptors | `rg "ServerInterceptor|Metadata.*authorization"` |
+| **Per-RPC authZ matrix** | Run **`rpc-authz-matrix.md`** — one row per `rpc` / handler; artifact `.security-review/rpc-authz-matrix.md` |
+
+**Client-side egress (SSRF):** user-controlled `ManagedChannel.forTarget` / dial address → **SSRF-BB-011** + SSRF-ADJ-01.
+
+---
+
+## tRPC / Connect (SAST-PROTO-TRPC-01…02)
+
+| Check | Action |
+|-------|--------|
+| `publicProcedure` on sensitive mutations | Read router; trace session + ownership inside procedure |
+| **Procedure authZ matrix** | **`rpc-authz-matrix.md`** — dot-path per procedure |
 
 ---
 

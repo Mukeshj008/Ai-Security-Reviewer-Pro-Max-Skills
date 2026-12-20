@@ -25,6 +25,7 @@ SKILL_SCRIPTS = Path(__file__).resolve().parent
 LANE_KEYS = (
     "archetype_brief",
     "bfla_route_matrix",
+    "rpc_authz_matrix",
     "egress_log_lens",
     "credential_surface_inventory",
     "trust_integrity_failopen",

@@ -87,6 +87,7 @@ next_http_module: services/...
 ## Lane completeness (v4.74)
 archetype_brief: pending
 bfla_route_matrix: pending
+rpc_authz_matrix: na
 egress_log_lens: pending
 credential_surface_inventory: pending
 trust_integrity_failopen: pending

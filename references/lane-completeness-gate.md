@@ -18,6 +18,7 @@ trust_integrity_failopen: pending | complete | na
 crypto_session_lane: pending | complete | na
 module_parity_walk: pending | complete | na
 ledger_structural_categories: pending | complete
+rpc_authz_matrix: pending | complete | na   # gRPC/tRPC/Connect — see rpc-authz-matrix.md
 ```
 
 **Rules:**
@@ -34,6 +35,7 @@ ledger_structural_categories: pending | complete
 |-------|-----------|
 | `archetype_brief` | `application-archetype-brief.md` |
 | `bfla_route_matrix` | `per-method-auth-audit.md`, `authorization-privilege-escalation-audit.md` |
+| `rpc_authz_matrix` | `rpc-authz-matrix.md` (when gRPC/tRPC/Connect present; else `na`) |
 | `egress_log_lens` | `data-exfiltration-log-sink-audit.md` |
 | `credential_surface_inventory` | `credential-surface-inventory.md`, `multi-profile-config-audit.md` |
 | `trust_integrity_failopen` | `trust-integrity-failopen-audit.md` |

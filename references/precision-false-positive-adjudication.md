@@ -98,6 +98,26 @@ Verdict: Appendix A — SSRF-ADJ-01, failed gate G3 (config-fixed authority; cit
 
 ---
 
+## SSRF-ADJ-01-BLIND — Blind / second-order SSRF (CWE-918)
+
+Run when **SSRF-ADJ-01** keeps a candidate (authority attacker-controlled) **and** the sink does **not** return the response body to the attacker on the triggering request.
+
+**Mandatory:** `references/blind-ssrf-audit.md` procedure executed; cite blind pattern `file:line` (discard body, async, worker, status-only).
+
+| # | Question | Verdict hint |
+|---|----------|--------------|
+| 1 | Is response body (or error text with internal content) returned to the attacker? | If **yes** → not blind; normal G4 |
+| 2 | Fire-and-forget, worker fetch of stored URL, or status-only handling? | **Blind class** |
+| 3 | G4: Can attacker still cause **OOB** callback, hit internal TCP HTTP, or trigger side effect without reading body? | If **yes** → **Firm** allowed (G4 pass) |
+| 4 | OOB or Collaborator hit in DAST? | Upgrade to **Confirmed** |
+| 5 | Egress provably impossible (no network, stub client in tests only)? | Appendix A or Residual — not Firm |
+
+**Do not reject** CWE-918 because “attacker cannot see response.” That defines **blind** SSRF, not a false positive.
+
+**PoC:** Burp request must use Collaborator/canary URL per `burp_poc_templates.md` § SSRF OOB.
+
+---
+
 ## LDAP-ADJ-01 — `.search()` and LDAP sink disambiguation (CWE-90)
 
 ### Problem
@@ -353,8 +373,8 @@ Row 5 is a **keep-finding** reminder: unused dummy-token **parameter** that is n
 
 - Tag checklist rows adjudicated with `[Adj: SSRF-ADJ-01]` in internal scan log Notes.
 - Appendix A table must include **Failed Gate** column: `G3` / `G4` + adjudication ID (`SSRF-ADJ-01`, `LDAP-ADJ-01`, …).
-- Scan Attestation Summary: `Precision adjudication: all *-ADJ-* gates applied (v4.35+)` including **IDOR-ADJ-01**, **AUTH-ADJ-02/03/04**, **EXPLOIT-ADJ-01**.
-- Do **not** publish "zero SSRF" — publish "N candidates adjudicated; M excluded per SSRF-ADJ-01 with cited builders".
+- Scan Attestation Summary: `Precision adjudication: all *-ADJ-* gates applied (v4.35+)` including **IDOR-ADJ-01**, **AUTH-ADJ-02/03/04**, **EXPLOIT-ADJ-01**, **SSRF-ADJ-01-BLIND** when outbound HTTP exists.
+- Do **not** publish "zero SSRF" — publish "N candidates adjudicated; M excluded per SSRF-ADJ-01 with cited builders"; include **blind** candidates per `blind-ssrf-audit.md`.
 
 ---
 

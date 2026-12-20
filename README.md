@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills"><img src="https://img.shields.io/badge/version-4.83.0-161b22?style=flat-square&labelColor=30363d&color=38bdf8" alt="version"></a>
+  <a href="https://github.com/Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills"><img src="https://img.shields.io/badge/version-4.84.1-161b22?style=flat-square&labelColor=30363d&color=38bdf8" alt="version"></a>
   <a href="https://cursor.com"><img src="https://img.shields.io/badge/Cursor-skill-161b22?style=flat-square&labelColor=30363d&color=e6edf3" alt="Cursor skill"></a>
   <a href="https://docs.anthropic.com/en/docs/claude-code"><img src="https://img.shields.io/badge/Claude_Code-skill-161b22?style=flat-square&labelColor=30363d&color=e6edf3" alt="Claude Code skill"></a>
   <a href="https://mukeshj008.github.io/Ai-Security-Reviewer-Pro-Max-Skills/"><img src="https://img.shields.io/badge/docs-GitHub_Pages-161b22?style=flat-square&labelColor=30363d&color=3fb950" alt="documentation"></a>
@@ -152,6 +152,7 @@ After G0–G5: **`ai-validate-precision-pass.md`** (per call site, stored-taint 
 |-------|----------------|
 | `archetype_brief` | App type, trust boundaries, modules (`application-archetype-brief.md`) |
 | `bfla_route_matrix` | Per HTTP method: path, auth, sensitive?, verdict |
+| `rpc_authz_matrix` | Per gRPC `rpc` / tRPC procedure authZ (`rpc-authz-matrix.md`; `na` if no RPC) |
 | `egress_log_lens` | Outbound HTTP + log/sink exfiltration lens |
 | `credential_surface_inventory` | Secrets, keys, tokens in code/config |
 | `trust_integrity_failopen` | Verify callbacks, trust headers, fail-open paths |

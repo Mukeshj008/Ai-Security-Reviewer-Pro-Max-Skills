@@ -32,10 +32,11 @@
 
 | Corpus | Core skill |
 |--------|------------|
-| AUTH-BB / API-BB | `idor-bola-audit.md`, `authorization-privilege-escalation-audit.md` |
+| AUTH-BB / API-BB | `idor-bola-audit.md`, `authorization-privilege-escalation-audit.md`, **`policy-engine-authz-audit.md`** (AUTH-BB-008…011) |
 | PAY-BB | `trust-boundary-fraud-audit.md`, `business-logic-security-pack.md` |
 | OAUTH-BB | `effective-controls-catalogue.md` OAUTH-01, `jwt-deep-test.md`, `auth-flow-audit.md` |
-| SSRF-BB | Lang L07, SSRF-ADJ-01, `scanner-blind-spots.md` |
+| SSRF-BB | Lang L09, SSRF-ADJ-01, **SSRF-ADJ-01-BLIND**, **`blind-ssrf-audit.md`**, **`bb-ssrf-egress`** SSRF-BB-001…018 |
+| RPC stacks | **`rpc-authz-matrix.md`** + `protocol-scans-graphql-ws-grpc.md` |
 | CRIT-BB | Lang packs L01–L35, `iac-misconfig-scan.md` CI-01 |
 
 **Not a replacement** for G0–G5 or 100% `must_read_files` coverage.

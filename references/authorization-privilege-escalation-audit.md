@@ -1,6 +1,6 @@
 # Authorization & Privilege Escalation Audit (MANDATORY for authenticated applications)
 
-**Purpose:** systematically detect horizontal authorization failures (IDOR/BOLA), vertical privilege escalation (BFLA), cross-tenant access, and role/permission manipulation. This complements `idor-bola-audit.md` and `per-method-auth-audit.md`.
+**Purpose:** systematically detect horizontal authorization failures (IDOR/BOLA), vertical privilege escalation (BFLA), cross-tenant access, and role/permission manipulation. This complements `idor-bola-audit.md`, `per-method-auth-audit.md`, and **`policy-engine-authz-audit.md`** (when Casbin/Oso/DRF/Pundit/RLS). For gRPC/tRPC, also run **`rpc-authz-matrix.md`**.
 
 ## 1. Build the principal and privilege model
 

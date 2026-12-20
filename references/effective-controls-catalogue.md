@@ -61,7 +61,7 @@ Two questions, per candidate:
 
 **NOT effective:** blocklisting `localhost`/`169.254.169.254` (bypass: decimal/hex IP, `[::]`, DNS rebinding, redirect chain, `0.0.0.0`), scheme check alone, allowlist checked on the **pre-redirect** URL only, **`restTemplate.exchange(url)` hit without authority trace**, string concat `base + "/" + userInput` without segment encoding, **`UriComponentsBuilder.path(userControlled)`** (use **`pathSegment()`** only for dynamic segments), **Spring Cloud Feign `@Url` with user-controlled full URL**, config base URL **writable by attacker** via admin/API.
 
-**Mandatory adjudication:** `precision-false-positive-adjudication.md` **SSRF-ADJ-01** before any CWE-918 finding.
+**Mandatory adjudication:** `precision-false-positive-adjudication.md` **SSRF-ADJ-01** before any CWE-918 finding; **SSRF-ADJ-01-BLIND** + `blind-ssrf-audit.md` when response body is not returned to the attacker.
 
 **G1 + G3:** attacker may control a path segment (G1 passes) while config-fixed authority excludes SSRF (G3 → Appendix A) — normal outcome.
 
@@ -153,7 +153,7 @@ Ask whether the condition holds. **Met** → proceed. **Not met** → Appendix A
 | Reflected/stored XSS | Value reaches a **browser-rendered HTML/JS context** | Pure JSON API, `Content-Type: application/json` + `nosniff`, consumed only by a native mobile client |
 | CSRF | Auth is **ambient** (cookie/basic) and cross-site sendable | Bearer-header-only API; custom required header |
 | SSRF | Attacker controls **destination authority** (scheme/host/port) **or** can force client redirect to arbitrary URL without per-hop re-validation | **Authority config/constant-only**; user input only in **`pathSegment` / `queryParam`** on fixed base (`SSRF-ADJ-01` → Appendix A **G3**) |
-| SSRF (blind) | Process can egress, and response/error is observable or side-effecting | Fully egress-blocked worker with no observable effect — downgrade severity, don't delete silently |
+| SSRF (blind) | Attacker controls authority **and** server performs outbound request (body may be discarded) | **Firm** when egress exists — verification via OOB (`blind-ssrf-audit.md`). **Not** “no finding because response not reflected.” Fully isolated stub/no network → Residual only |
 | SSRF (redirect chain) | Trusted backend open-redirect + client follows redirects | Fixed authority + no user URL — **Tentative/Low** (SSRF-ADJ-01-F), not Appendix A |
 | SQLi | Sink executes against a live DB on a reachable route | Migration/CLI/dead code not wired to any route |
 | Path traversal | Process has read/write rights outside the base dir | Fully chrooted/read-only FS with base == mount root |

@@ -304,6 +304,7 @@ The following exclusion reasons are **not allowed** because past reviews used th
 | "Other endpoints on the same controller are protected" | Per-method analysis required (see `per-method-auth-audit.md`) — peer protection is **not** transitive. |
 | "Same DB password is dev/test" | Confirm the password value does not appear in any `application-{prod,pre-prod,uat,perf}*.{yml,properties}` profile. Reuse across environments is itself a finding. |
 | "`restTemplate.exchange` / `fetch(` / `axios(` present → SSRF" | Run **SSRF-ADJ-01** (`precision-false-positive-adjudication.md`): trace who controls scheme/host/port. Config base + pathSegment/query only → Appendix A with cited builder. |
+| "No SSRF — attacker cannot see response body" | **Invalid exclusion.** Run **`blind-ssrf-audit.md`** + **SSRF-ADJ-01-BLIND**; use OOB PoC. |
 | "`.search(` method call → LDAP injection" | Run **LDAP-ADJ-01**: require LDAP imports (`LdapTemplate`, `InitialDirContext`, etc.). JMESPath `Expression.search`, Elasticsearch, Python `re.search` → Appendix A. |
 | "Outbound call uses user-derived `domain` in URL → SSRF" | Distinguish **authority** vs **path segment**. `UriComponentsBuilder.fromHttpUrl(configBase).pathSegment(domain)` does not retarget host — Appendix A via **G3** (SSRF-ADJ-01). **G1 may still pass.** |
 | "`.path()` with user input is safe like pathSegment" | **Forbidden.** `.path(userInput)` injects slashes/`..` — not an SSRF authority bypass but not a safe dynamic segment; do not Appendix A on SSRF authority grounds alone if `.path()` used |
