@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#quality-gates">Quality gates</a> ·
   <a href="#install">Install</a> ·
   <a href="https://mukeshj008.github.io/Ai-Security-Reviewer-Pro-Max-Skills/">Full docs</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -26,33 +27,39 @@
 
 <a id="quick-start"></a>
 
-**What is this?** A **Cursor / Claude Code skill** is a folder with `SKILL.md` that tells the agent *how* to run a full security review of your repo (read every file, prove coverage, write markdown + HTML reports).
+**What is this?** A **portable agent skill** (`SKILL.md` + references) that tells an AI to run a full **first-party** security review: read every inventoried file, run mandated lenses, pass scripted gates, then ship markdown + HTML reports.
 
-| Step | What you do |
-|------|-------------|
-| **1. Install** | Copy this folder to `~/.cursor/skills/ai-security-reviewer` (see [Install](#install)). Restart Cursor. |
-| **2. Open your project** | Open the **repository root** you want reviewed (not a subfolder). |
-| **3. Run a scan** | In chat, **attach** the `ai-security-reviewer` skill (or type `@ai-security-reviewer`) and send a prompt like below. |
+Works the same in **Cursor** and **Claude Code**—only the install path differs.
+
+| Step | Cursor | Claude Code |
+|------|--------|-------------|
+| **1. Install** | Copy repo to `~/.cursor/skills/ai-security-reviewer` | Copy repo to `~/.claude/skills/ai-security-reviewer` |
+| **2. Restart / reload** | Restart Cursor (or reload window) | Restart Claude Code or open a new session |
+| **3. Open target** | Open the **repository root** to scan | Same—project root, not a subfolder |
+| **4. Invoke skill** | Attach `@ai-security-reviewer` or mention the skill in chat | Use the skill from Claude’s skills list or ask Claude to follow `ai-security-reviewer` |
+| **5. Run** | Send the prompt below | Same prompt |
 
 **Copy-paste prompt (full audit, one session):**
 
 ```text
 Run a full security audit on this repo using ai-security-reviewer.
 Finish in one session—do not ask me to type continue.
-Write the repo-root *_security_report.md and *_security_report.html when coverage passes.
+Write the repo-root *_security_report.md and *_security_report.html only after all quality gates pass.
 ```
 
-**Optional scan modes** (attach the skill, then say which lane you want):
+**Scan modes** (optional):
 
 | You want… | Say in chat |
 |-----------|-------------|
-| Static + business logic (default) | `full` or `both` — or use the default prompt above |
-| Injection, secrets, config only | `/ai-security-reviewer static` |
-| IDOR, authZ, webhooks, workflows | `/ai-security-reviewer logical` |
+| Static + business logic (default) | `full` or `both` — or use the default prompt |
+| Injection, secrets, config only | `static` |
+| IDOR, authZ, webhooks, workflows | `logical` or `scanner_gaps` |
+
+Details: [`references/scan-modes.md`](references/scan-modes.md).
 
 > **Authorized targets only.** Use on code you own or are allowed to test.
 
-The agent works in the background until a coverage script passes, then drops reports in your repo root. You do **not** need to run Python scripts yourself unless you are validating CI output ([post-scan commands](#install)).
+You do **not** need to run Python yourself during a normal agent scan. Humans can re-run gates after the fact—see [Install → post-scan commands](#install).
 
 <br>
 
@@ -60,41 +67,127 @@ The agent works in the background until a coverage script passes, then drops rep
 
 | File | Purpose |
 |------|---------|
-| `⟨repo⟩_security_report.md` | Full write-up: checklist, findings, appendices, residual risk |
-| `⟨repo⟩_security_report.html` | Same content, executive charts + readable panels |
-| `.security-review/` | Proof the agent read the inventory (logs, routes, session memory) |
+| `⟨repo⟩_security_report.md` | Checklist, findings, appendices, completeness register |
+| `⟨repo⟩_security_report.html` | Executive view + finding panels (`generate_html_report.py --strict`) |
+| `.security-review/` | Proof of work: `files-read.log`, route inventory, session memory, ledgers |
 
-Findings use IDs **`VULN-*`**, **`AUTH-*`**, **`IAC-*`**, **`LEAK-*`**. Each confirmed issue includes code paths, data flow, **bypass-resistant remediation**, and a **Burp PoC** for HTTP issues when applicable.
-
-<br>
-
-## How this differs from other tools
-
-| | Typical SAST in CI | Ad-hoc “scan my repo” prompt | This skill |
-|---|:---:|:---:|:---:|
-| Reads interceptors / route context | partial | varies | yes |
-| Business logic & authZ walk | no | sometimes | yes (logical lane) |
-| Verifiable “every file considered” | no | no | yes (`check_coverage_gate.py`) |
-| False positives separated | tool-dependent | rare | Appendix A |
-| Engineering-ready remediation | varies | one-liners | bypass-resistant fixes + PoC |
-
-**Out of scope by design:** dependency/CVE scans (`npm audit`, OSV, image CVEs). Run those separately and use this skill for **first-party** code, config, and IaC in the repo.
+Confirmed issues use **`VULN-*`**, **`AUTH-*`**, **`IAC-*`**, **`LEAK-*`**. False positives and hardening go to **Appendix A only**, never the main findings list.
 
 <br>
 
-## Pipeline (what the agent does)
+## Quality gates
+
+<a id="quality-gates"></a>
+
+The skill uses **two gate families**. Agents must pass **finding gates** for every promoted issue and **completion gates** before `Review status: complete` or any user-facing “scan complete.”
+
+Enforced in part by `scripts/check_coverage_gate.py` and `scripts/check_report_quality_gate.py`. Full rules: [`references/coverage-complete-gate.md`](references/coverage-complete-gate.md), [`references/manual-code-review.md`](references/manual-code-review.md), [`references/report-quality-gate.md`](references/report-quality-gate.md).
+
+<br>
+
+### A. Finding adjudication (G0–G5) — per candidate, before a finding ID
+
+Run after reading the sink and context, before any `VULN-*` / `AUTH-*` / `IAC-*` / `LEAK-*` row.
+
+| Gate | Question | Pass = |
+|------|----------|--------|
+| **G0 — Language / framework context** | Is this a real sink in *this* stack, with escaping/content-type verified from config—not assumed? | Correct lang pack applied; autoescape/TLS/ORM defaults cited at `file:line` or candidate rejected |
+| **G1 — Attacker control** | Is there attacker-controlled input, or missing auth on a reachable HTTP route? | YES with `file:line` evidence |
+| **G2 — Reachability** | Can that input reach the sink (or can the unauthenticated handler run)? | YES — trace or `graphify` path |
+| **G3 — Protections** | Does an **effective** control block exploitation? | Cite control at `file:line` per `effective-controls-catalogue.md`; bypassable ≠ effective |
+| **G4 — Practical exploit** | Exploitable in practice (not dev-only, not “empty 200”, not theoretical)? | YES with concrete scenario; class preconditions from §2 met |
+| **G5 — Assumptions** | What must be true (role, timing, second victim, network)? | Listed explicitly; heavy assumptions → downgrade or Appendix A |
+
+If any gate fails → **False positive → Appendix A** (not Detailed Findings). Uncertain cases → Appendix A or Residual, not speculative Medium findings (`finding-confidence-validation.md`).
+
+After G0–G5: **`ai-validate-precision-pass.md`** (per call site, stored-taint before FP). Class-specific rules: **`precision-false-positive-adjudication.md`** (SSRF-ADJ-01, IDOR-ADJ-01, LDAP-ADJ-01, etc.).
+
+**Confidence for Detailed Findings:** **Confirmed** or **Firm** only. **Tentative** / hardening → Appendix A or Residual.
+
+<br>
+
+### B. Scan completion — inventory, lenses, recall (before “done”)
+
+`check_coverage_gate.py` must exit **0**. Until then: no `*_security_report.*` in repo root, no final findings in chat (`no-partial-handoff.md`).
+
+| Gate | Name | Pass = |
+|------|------|--------|
+| **G1** | Every code file | `.security-review/files-read.log` contains every `must_read_files` path (tests included); gate diffs the log |
+| **G2** | Configs | Every enumerated config/profile file was read once |
+| **G3** | HTTP modules + authorization | All HTTP modules walked; logical lane → per-method auth + BFLA matrix; static lane → route/handler coverage |
+| **G3b** | SPA / BFF client surface | When there are no in-repo server routes: client fetch/proxy catalog + BOLA/SSRF-enabler rows (`spa-bff-surface-audit.md`) |
+| **G4** | Candidate ledger | No `pending` rows; every candidate → finding, Appendix A, or Residual |
+| **G4b** | Precision pass | Detailed Findings = **True Positive** only; FP/hardening only in Appendix A |
+| **G4c** | Severity alignment | Each finding has `### Severity Rationale`; bands match checklist and `severity-calibration.md` |
+| **G5** | Taxonomy / register | Completeness & Residual Risk Register published; XML/SOAP/SAML dispositions documented |
+| **G5b** | OWASP core rows | Register includes **A03, A04, A06** with Covered / N/A / Residual |
+| **G6** | Session memory | `.security-review/scan-session-memory.md` counters match inventory; `status: complete` only after script PASS |
+| **G7** | Report generation | `generate_html_report.py --strict` succeeds after G1–G6, G9–G10, and G12 |
+| **G8** | No premature handoff | No report files or PoCs in chat while G1–G3 fail |
+| **G9** | Lane completeness | Security lenses executed—see table below (`lane-completeness-gate.md`) |
+| **G10** | Reasoning completeness | Synthesis artifacts exist—see table below (`reasoning-completeness-gate.md`) |
+| **G11** | Finding recall | Full HTTP route inventory; every **sensitive** route → finding instance, Appendix A, or Residual (`finding-recall-gate.md`) |
+| **G12** | Report quality | Checklist IDs, classification paths, remediation/bypass blocks, PoC structure (`report-quality-gate.md` + `check_report_quality_gate.py`) |
+
+**G9 — Lane completeness fields** (each `complete` or justified `na` in session memory):
+
+| Field | What it means |
+|-------|----------------|
+| `archetype_brief` | App type, trust boundaries, modules (`application-archetype-brief.md`) |
+| `bfla_route_matrix` | Per HTTP method: path, auth, sensitive?, verdict |
+| `egress_log_lens` | Outbound HTTP + log/sink exfiltration lens |
+| `credential_surface_inventory` | Secrets, keys, tokens in code/config |
+| `trust_integrity_failopen` | Verify callbacks, trust headers, fail-open paths |
+| `crypto_session_lane` | JWT/session/TLS when archetype triggers |
+| `module_parity_walk` | Same class of bug checked across modules, not one folder only |
+| `ledger_structural_categories` | Structural categories closed in ledger |
+
+**G10 — Reasoning completeness artifacts** (under `.security-review/` when `complete`):
+
+| Field | Artifact |
+|-------|----------|
+| `codebase_synthesis` | `codebase-synthesis.md` |
+| `integration_trust_map` | `integration-trust-map.md` (or `na` if no outbound integrations) |
+| `hypothesis_backlog` | `hypothesis-backlog.md` — all hypotheses closed |
+| `attack_chains` | `attack-chains.md` when Critical/High findings composable |
+| `autonomous_investigation` | Deep traces on trust sites (`autonomous-investigation-protocol.md`) |
+
+**G11 — Finding recall artifacts:**
+
+| Artifact | Role |
+|----------|------|
+| `http-route-inventory.md` | One row per handler method (not a sample) |
+| `sensitive-route-verdicts.md` | Verdict per sensitive route |
+| `candidate-ledger.md` | All candidates from route/auth sweeps closed |
+
+Optional helper: `scripts/build_http_route_inventory.py` after file read batch is empty.
+
+<br>
+
+### C. What “100% coverage” means
+
+| Means | Does **not** mean |
+|-------|-------------------|
+| Every inventoried path read and gates G1–G12 satisfied | “Zero vulnerabilities in the world” |
+| Every sensitive route adjudicated (G11) | “Top 10 findings only” |
+| Honest Residual / Appendix A for gaps | Skipping tests or configs |
+
+<br>
+
+## Pipeline
 
 <p align="center">
   <img src="docs/assets/pipeline.svg" alt="Inventory, full read, hunt, G0-G5 adjudication, coverage gate, report" width="100%">
 </p>
 
-1. **Inventory** — enumerate production paths (tests included).
-2. **Read in batches** — `next_read_batch.py` until every file is reviewed.
-3. **Hunt & adjudicate** — G0–G5 gates; only proven issues go in the main findings list.
-4. **Coverage gate** — `check_coverage_gate.py` must exit `0` before any report is published.
-5. **Deliver** — one markdown + one HTML handoff.
+1. **Inventory** — `enumerate_inventory.py`
+2. **Read** — `next_read_batch.py` → review → `--ack` until `BATCH_EMPTY`
+3. **Hunt** — hypotheses, lanes (G9), synthesis (G10), routes (G11)
+4. **Adjudicate** — G0–G5 + precision pass per candidate
+5. **Gate** — `check_coverage_gate.py` then `check_report_quality_gate.py`
+6. **Deliver** — one `.md` + one `.html`, `Review status: complete`
 
-One agent session; no sub-workers. Partial chat summaries before the gate passes are intentionally forbidden (see `references/no-partial-handoff.md`).
+Single agent; no parallel sub-workers.
 
 <br>
 
@@ -106,45 +199,26 @@ One agent session; no sub-workers. Partial chat summaries before the gate passes
 
 | Mode | Best for |
 |------|----------|
-| **`both` / `full` (default)** | Full review: static sinks + auth/business logic on the same walk |
-| **`static`** | XSS/SQLi sinks, secrets, misconfig, handler-local auth gaps |
-| **`logical` / `scanner_gaps`** | IDOR, BFLA, JWT/session, webhooks, payment workflows—complements existing SAST |
-
-Details: [`references/scan-modes.md`](references/scan-modes.md).
+| **`both` / `full` (default)** | Static sinks + auth/business logic on one walk |
+| **`static`** | Injection, secrets, misconfig, handler-local auth |
+| **`logical` / `scanner_gaps`** | IDOR, BFLA, JWT/session, webhooks, payments |
 
 <br>
 
-## “Done” means (depth gates)
+## Out of scope (by design)
 
-| Gate | Meaning |
-|------|---------|
-| **G0–G5** | Real sink or auth gap; traced; no silent false positives in findings |
-| **G9** | Archetype, BFLA matrix, credentials, trust/fail-open lenses |
-| **G10** | Synthesis, integration trust map, closed hypothesis backlog |
-| **G11** | Every sensitive HTTP route → finding, Appendix A, or Residual |
-
-OWASP / API Top 10 / CWE / ASVS mapping appears under **Completeness & Residual Risk** in the report.
+Dependency/CVE/SBOM/image scanning (`npm audit`, OSV, Trivy, etc.). Mark third-party risk in Residual; use separate SCA tools. First-party code, config, and IaC in the repo are in scope.
 
 <br>
 
-## Learning corpus (optional depth for logical scans)
+## Repo layout
 
-~**125** code-review patterns from public disclosures, OWASP, OAuth GHSA, and [ssrf.guide](https://ssrf.guide).
-
-- **Index:** [`learning/bb-master-catalog.md`](learning/bb-master-catalog.md)
-- **When:** logical / `both` scans with HTTP surfaces — see [`learning/README.md`](learning/README.md) and [`references/learning-corpus-integration.md`](references/learning-corpus-integration.md)
-
-<br>
-
-## Repo layout (for humans)
-
-| Path | Who reads it |
-|------|----------------|
-| [`SKILL.md`](SKILL.md) | **Cursor / Claude agent** — main playbook (start here if you edit behavior) |
-| [`references/`](references/) | Agent — gates, report format, language packs, scan modes |
-| [`learning/`](learning/) | Agent — bug-bounty-style code signals (logical scans) |
-| [`scripts/`](scripts/README.md) | Agent + CI — inventory, batches, coverage gate, HTML export |
-| [`CHANGELOG.md`](CHANGELOG.md) | You — release notes (**4.83.0**: agent supply-chain + LLM runtime audit refs) |
+| Path | Audience |
+|------|----------|
+| [`SKILL.md`](SKILL.md) | Agent playbook (Cursor + Claude) |
+| [`references/`](references/) | Gates, report spec, lang packs |
+| [`learning/`](learning/) | Optional bug-bounty-style signals (logical scans) |
+| [`scripts/`](scripts/README.md) | Inventory, batches, gate scripts, HTML export |
 
 <br>
 
@@ -154,20 +228,25 @@ OWASP / API Top 10 / CWE / ASVS mapping appears under **Completeness & Residual 
 
 ```bash
 git clone https://github.com/Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills.git
-cp -r Ai-Security-Reviewer-Pro-Max-Skills ~/.cursor/skills/ai-security-reviewer
-# Claude Code: ~/.claude/skills/ai-security-reviewer
+
+# Cursor
+cp -R Ai-Security-Reviewer-Pro-Max-Skills ~/.cursor/skills/ai-security-reviewer
+
+# Claude Code
+cp -R Ai-Security-Reviewer-Pro-Max-Skills ~/.claude/skills/ai-security-reviewer
 ```
 
-Restart the IDE, attach **ai-security-reviewer**, open the project root, and use the [quick-start prompt](#quick-start).
+Reload the tool, open the project root, use the [quick-start prompt](#quick-start).
 
 <details>
-<summary><strong>Post-scan commands</strong> (verify coverage &amp; HTML yourself)</summary>
+<summary><strong>Post-scan commands</strong> (verify gates &amp; HTML)</summary>
 
 ```bash
 cd /path/to/your/repo
 REPO=$(python3 ~/.cursor/skills/ai-security-reviewer/scripts/derive_report_name.py)
 
 python3 ~/.cursor/skills/ai-security-reviewer/scripts/check_coverage_gate.py
+python3 ~/.cursor/skills/ai-security-reviewer/scripts/check_report_quality_gate.py --strict-html
 
 python3 ~/.cursor/skills/ai-security-reviewer/scripts/generate_html_report.py \
   "${REPO}_security_report.md" \
@@ -175,25 +254,20 @@ python3 ~/.cursor/skills/ai-security-reviewer/scripts/generate_html_report.py \
   --strict
 ```
 
+Claude Code: same commands; point `python3` at `~/.claude/skills/ai-security-reviewer/scripts/...` if you installed there only.
+
 </details>
-
-<br>
-
-## Related skills
-
-| Skill | Role |
-|-------|------|
-| [`deep-exploit-security-audit`](../deep-exploit-security-audit/README.md) | Deeper exploit-focused pass (payments, SSRF, RCE); reuses this skill’s HTML + coverage tooling |
 
 <br>
 
 ## Where to read next
 
-| File | Audience |
-|------|----------|
-| [`SKILL.md`](SKILL.md) | Agents executing a review |
-| [`references/scan-modes.md`](references/scan-modes.md) | Choosing static / logical / both |
-| [`references/report-output-spec.md`](references/report-output-spec.md) | Report & HTML layout |
+| File | Topic |
+|------|--------|
+| [`references/coverage-complete-gate.md`](references/coverage-complete-gate.md) | G1–G11 checklist (agent) |
+| [`references/manual-code-review.md`](references/manual-code-review.md) | Finding G1–G5 (agent) |
+| [`references/report-quality-gate.md`](references/report-quality-gate.md) | G12 (agent) |
+| [`references/scan-modes.md`](references/scan-modes.md) | static / logical / both |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release notes |
 
 <br>
