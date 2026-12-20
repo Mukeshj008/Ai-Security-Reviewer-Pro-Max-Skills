@@ -35,8 +35,31 @@ AUTH=( -H "Authorization: Bearer ${TOKEN}" -H "Accept: application/vnd.github+js
 curl -sS "${AUTH[@]}" -X PATCH "$API" \
   -d "$(printf '{"homepage":"%s"}' "$PAGES_URL")" >/dev/null
 
+TOPICS='[
+  "ai-security-reviewer",
+  "cursor",
+  "cursor-skills",
+  "cursor-skill",
+  "claude-code",
+  "claude-skills",
+  "claude-skill",
+  "agent-skills",
+  "sast",
+  "dast",
+  "owasp",
+  "appsec",
+  "security-review",
+  "security-audit",
+  "static-analysis",
+  "code-review",
+  "vulnerability-assessment",
+  "false-positives",
+  "idor",
+  "bola",
+  "mukeshj008"
+]'
 curl -sS "${AUTH[@]}" -X PUT "$API/topics" \
-  -d '{"names":["ai-security-reviewer","cursor-skill","claude-skill","sast","dast","owasp","appsec","security-review","false-positives"]}' >/dev/null
+  -d "$(printf '{"names":%s}' "$TOPICS")" >/dev/null
 
 pages_code="$(curl -sS -o /tmp/gh-pages-enable.json -w '%{http_code}' "${AUTH[@]}" -X POST "$API/pages" \
   -d "$(printf '{"source":{"branch":"%s","path":"/docs"}}' "$PAGES_BRANCH")")"

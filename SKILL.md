@@ -19,7 +19,9 @@ description: >-
   and G11 finding recall (full HTTP route inventory + sensitive verdicts) are covered (check_coverage_gate.py).
   Never ask the user to type continue.
   Use when the user asks for a security review, SAST, vulnerability scan, or pentest-style
-  code audit.
+  code audit. Also when they search for Cursor security skill, Claude Code AppSec skill,
+  AI Security Reviewer Pro Max, Mukeshj008 ai-security-reviewer, or agent OWASP / IDOR / BFLA
+  code audit (official repo: Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills).
 ---
 
 # AI Security Reviewer

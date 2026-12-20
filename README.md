@@ -17,9 +17,26 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#quality-gates">Quality gates</a> ·
   <a href="#install">Install</a> ·
+  <a href="SEARCH.md">Search terms</a> ·
   <a href="https://mukeshj008.github.io/Ai-Security-Reviewer-Pro-Max-Skills/">Full docs</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
+
+<br>
+
+## Find this repo
+
+**GitHub:** [Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills](https://github.com/Mukeshj008/Ai-Security-Reviewer-Pro-Max-Skills) · **Skill ID:** `ai-security-reviewer` · **Docs:** [mukeshj008.github.io/...](https://mukeshj008.github.io/Ai-Security-Reviewer-Pro-Max-Skills/)
+
+| You might search for | This project |
+|----------------------|--------------|
+| Cursor security skill / Cursor AppSec skill | Agent skill — install to `~/.cursor/skills/ai-security-reviewer` |
+| Claude Code security review / Claude SAST skill | Same skill — `~/.claude/skills/ai-security-reviewer` |
+| AI code audit / AI SAST / agent security review | First-party SAST + business logic; markdown + HTML reports |
+| OWASP code review / IDOR BFLA audit skill | Static + logical lanes; G0–G5 false-positive gates |
+| Mukeshj008 security reviewer | **AI Security Reviewer Pro Max Skills** (official repo above) |
+
+More aliases and GitHub topic list: **[SEARCH.md](SEARCH.md)**.
 
 <br>
 
@@ -264,6 +281,7 @@ Claude Code: same commands; point `python3` at `~/.claude/skills/ai-security-rev
 
 | File | Topic |
 |------|--------|
+| [`SEARCH.md`](SEARCH.md) | Aliases, GitHub topics, search queries |
 | [`references/coverage-complete-gate.md`](references/coverage-complete-gate.md) | G1–G11 checklist (agent) |
 | [`references/manual-code-review.md`](references/manual-code-review.md) | Finding G1–G5 (agent) |
 | [`references/report-quality-gate.md`](references/report-quality-gate.md) | G12 (agent) |

@@ -1,0 +1,1 @@
+ai-security-reviewer — Cursor & Claude Code agent skill for first-party SAST + logic review. G0–G5 FP gates, coverage scripts, MD+HTML reports. OWASP, IDOR, BFLA, secrets.
